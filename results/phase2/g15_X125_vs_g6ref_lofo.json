@@ -1,0 +1,148 @@
+{
+ "note": "Public-data results, not field results. Both columns are leave-one-farm-out: each farm is predicted by a model that never saw it, and each threshold is set on the other two farms.",
+ "candidate": "dfine_g6ref_x125",
+ "reference": "dfine_g6ref",
+ "n_images": 1323,
+ "images_missing_predictions": 0,
+ "operating_thresholds_lofo": {
+  "Derval": 0.8,
+  "Jalogny": 0.73,
+  "Mauron": 0.81
+ },
+ "operating_thresholds_reference": {
+  "Derval": 0.62,
+  "Jalogny": 0.45,
+  "Mauron": 0.72
+ },
+ "by_farm": {
+  "Derval": {
+   "images": 124,
+   "animals": 212,
+   "farm_date_groups": 1,
+   "leave_one_farm_out": {
+    "centre_ap": 0.07330986261953581,
+    "count_mae": 1.0,
+    "centre_recall": 0.15566037735849056,
+    "worst_group_recall": 0.15566037735849056,
+    "empty_fp_per_image": 0.0
+   },
+   "reference_leave_one_farm_out": {
+    "centre_ap": 0.107465731581927,
+    "count_mae": 1.0564516129032258,
+    "centre_recall": 0.20754716981132076,
+    "worst_group_recall": 0.20754716981132076,
+    "empty_fp_per_image": 0.0
+   }
+  },
+  "Jalogny": {
+   "images": 476,
+   "animals": 1407,
+   "farm_date_groups": 6,
+   "leave_one_farm_out": {
+    "centre_ap": 0.5973220848998604,
+    "count_mae": 0.8718487394957983,
+    "centre_recall": 0.7377398720682303,
+    "worst_group_recall": 0.5731132075471698,
+    "empty_fp_per_image": 0.6762177650429799
+   },
+   "reference_leave_one_farm_out": {
+    "centre_ap": 0.5684785342004999,
+    "count_mae": 1.1134453781512605,
+    "centre_recall": 0.7235252309879175,
+    "worst_group_recall": 0.5424528301886793,
+    "empty_fp_per_image": 1.008595988538682
+   }
+  },
+  "Mauron": {
+   "images": 723,
+   "animals": 1773,
+   "farm_date_groups": 3,
+   "leave_one_farm_out": {
+    "centre_ap": 0.28307126830830354,
+    "count_mae": 1.2157676348547717,
+    "centre_recall": 0.45798082346305696,
+    "worst_group_recall": 0.29744525547445255,
+    "empty_fp_per_image": 0.31686541737649065
+   },
+   "reference_leave_one_farm_out": {
+    "centre_ap": 0.29352630156199083,
+    "count_mae": 1.0940525587828493,
+    "centre_recall": 0.45910885504794136,
+    "worst_group_recall": 0.2755474452554745,
+    "empty_fp_per_image": 0.20442930153321975
+   }
+  }
+ },
+ "pooled": {
+  "leave_one_farm_out": {
+   "centre_ap": 0.40442291963446164,
+   "count_mae": 1.071806500377929,
+   "centre_recall": 0.5551297169811321,
+   "worst_group_recall": 0.15566037735849056,
+   "empty_fp_per_image": 0.4141315014720314
+  },
+  "reference_leave_one_farm_out": {
+   "centre_ap": 0.3973011457826834,
+   "count_mae": 1.0975056689342404,
+   "centre_recall": 0.5530660377358491,
+   "worst_group_recall": 0.20754716981132076,
+   "empty_fp_per_image": 0.4631992149165849
+  }
+ },
+ "paired_candidate_minus_reference": {
+  "centre_ap": {
+   "difference": 0.007121773851778257,
+   "ci95": [
+    -0.011082401473082596,
+    0.027202413041049624
+   ]
+  },
+  "count_mae": {
+   "difference": -0.02569916855631149,
+   "ci95": [
+    -0.22073848243511046,
+    0.12133065321997959
+   ]
+  },
+  "centre_recall": {
+   "difference": 0.0020636792452830566,
+   "ci95": [
+    -0.010164915462819672,
+    0.013015470652504479
+   ]
+  },
+  "worst_group_recall": {
+   "difference": -0.051886792452830205,
+   "ci95": [
+    -0.051886792452830205,
+    0.021897810218978075
+   ]
+  },
+  "empty_fp_per_image": {
+   "difference": -0.04906771344455346,
+   "ci95": [
+    -0.314619059849323,
+    0.11069311326864503
+   ]
+  }
+ },
+ "environment": {
+  "generated_utc": "2026-11-28T10:14:31+00:00",
+  "cpu_model": "AMD Ryzen 7 5700U with Radeon Graphics",
+  "logical_cores": 16,
+  "memory_gb": 15.38,
+  "gpus": [],
+  "os": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.10",
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "pyyaml": "6.0.3",
+   "torch": null,
+   "onnxruntime": "1.32.0",
+   "opencv-python-headless": "5.1.0.95",
+   "pytest": "9.2.0",
+   "ruff": "0.17.5"
+  }
+ }
+}

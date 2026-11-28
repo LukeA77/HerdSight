@@ -32,3 +32,14 @@ def test_animal_seen_by_several_tiles_is_reported_once():
     order = np.argsort(boxes[:, 0])
     np.testing.assert_allclose(boxes[order], animals)
     assert scores.shape == (3,)
+
+
+def test_boxes_found_on_a_mirrored_still_map_back_to_the_original():
+    from herdsight.detect.run_tiled import unflip_boxes
+
+    width = 1000
+    boxes = np.array([[100, 20, 150, 60], [900, 5, 1000, 40]], float)
+    mirrored = np.stack([width - boxes[:, 2], boxes[:, 1], width - boxes[:, 0], boxes[:, 3]], 1)
+    assert np.allclose(unflip_boxes(mirrored, width), boxes)
+    assert np.allclose(unflip_boxes(unflip_boxes(boxes, width), width), boxes)
+    assert unflip_boxes(np.zeros((0, 4)), width).shape == (0, 4)

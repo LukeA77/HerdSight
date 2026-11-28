@@ -20,6 +20,10 @@ configs/baselines.yaml (D-24). Test-farm images are never read.
 --onboard runs the S7 herd detector (D-29): each still is first reduced to onboard_long_side_px,
 exactly as its training tiles were, tiled with onboard_tile_overlap_px, and the boxes are scaled
 back to full-image pixels. Its predictions go to runs/baselines/dfine_onboard/.
+
+--scale and --flip are test-time changes for D-FINE tile models (G15): each still is resized by
+--scale (for example 1.5, so animals cover more pixels) and/or mirrored left to right before tiling,
+and the boxes are mapped back to the original still. Use a new --name for each.
 """
 
 from __future__ import annotations
@@ -34,7 +38,7 @@ from PIL import Image
 
 from herdsight.data.icaerus import default_root, iter_images
 from herdsight.data.splits import sample_images
-from herdsight.detect.run_tiled import detect_full_image
+from herdsight.detect.run_tiled import detect_full_image, unflip_boxes
 from herdsight.utils.config import REPO_ROOT, load_config
 from herdsight.utils.env_report import env_report
 from herdsight.utils.io import load_rgb
@@ -60,7 +64,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--long-side", type=int, default=None, help="--onboard: long side to reduce stills to"
     )
+    ap.add_argument("--scale", type=float, default=1.0, help="D-FINE: resize stills by this (G15)")
+    ap.add_argument("--flip", action="store_true", help="D-FINE: mirror stills left-right (G15)")
     args = ap.parse_args(argv)
+    if (args.scale != 1.0 or args.flip) and (args.detector != "dfine" or args.onboard):
+        ap.error("--scale and --flip apply to D-FINE tile models only")
+    if not 0.25 <= args.scale <= 4.0:
+        ap.error("--scale must be between 0.25 and 4")
     if args.farm and (args.detector != "dfine" or args.fold != "all" or args.onboard):
         ap.error("--farm applies to D-FINE tile models with --fold all")
     cfg = load_config("baselines")
@@ -133,14 +143,20 @@ def main(argv: list[str] | None = None) -> int:
             f = handles[fold_of[image_key(s)]]
             t = time.time()
             im = load_rgb(s.path)
-            scale = 1.0
+            width = im.width
+            if args.flip:
+                im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            scale = args.scale
             if long_side:
                 scale = long_side / max(im.size)
+            if scale != 1.0:
                 im = im.resize(
                     (round(im.width * scale), round(im.height * scale)), Image.Resampling.LANCZOS
                 )
             boxes, scores = detect_full_image(im, detector, tile, overlap)
             boxes = boxes / scale
+            if args.flip:
+                boxes = unflip_boxes(boxes, width)
             rec = {
                 "image": image_key(s),
                 "boxes": [[round(v, 2) for v in b] for b in boxes.tolist()],
@@ -161,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         "fold": args.fold,
         "farm": args.farm,
         "onboard_long_side_px": long_side,
+        "test_scale": args.scale,
+        "test_flip": args.flip,
         "n_images": len(images),
         "tile_px": tile,
         "overlap_px": overlap,

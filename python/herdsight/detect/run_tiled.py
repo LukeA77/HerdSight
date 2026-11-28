@@ -28,3 +28,9 @@ def detect_full_image(
         all_boxes.append(boxes[keep])
         all_scores.append(np.asarray(scores, float).reshape(-1)[keep])
     return np.concatenate(all_boxes), np.concatenate(all_scores)
+
+
+def unflip_boxes(boxes: NDArray[np.float64], width: float) -> NDArray[np.float64]:
+    """Boxes (x0, y0, x1, y1) found on a left-right mirrored still, mapped back to the original."""
+    b = np.asarray(boxes, float).reshape(-1, 4)
+    return np.stack([width - b[:, 2], b[:, 1], width - b[:, 0], b[:, 3]], axis=1)
