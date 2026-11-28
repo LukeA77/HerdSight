@@ -1,6 +1,6 @@
 # Captions for the README demo clips
 
-`scripts/make_demo_gifs.py` reads the captions for both demo clips from this file. To change a caption, edit the text under its heading and run the script again.
+`scripts/make_demo_gifs.py` reads the captions for all three demo clips from this file. To change a caption, edit the text under its heading and run the script again.
 
 - Leave the `###` heading lines as they are; the code before the first space is how the script finds each caption.
 - Words in curly brackets, like `{photos}`, are numbers filled in from the results. They can be moved or removed, but the word inside the brackets must stay the same.
@@ -100,6 +100,41 @@ In this example {difference} cows were missed.
 ### 2-19c The same line if it ever gets the same number
 In this example the count was exactly right.
 
+## Clip 3: the camera-return node (simulation)
+
+### 3-01 Title card, big heading (3.0 s)
+When GPS fails: the camera-return node
+
+### 3-02 Title card, small line above the heading
+Inside the drone
+
+### 3-03 Title card, small line below the heading
+Simulation: PX4 autopilot, ROS 2 and Gazebo
+
+### 3-04 Flying out with GPS, snapshots appear on the map (4.5 s)
+On the way out, while GPS works, the node saves snapshots of the ground. They are the blue dots on the map.
+
+### 3-05 GPS is switched off (4.5 s)
+Then GPS is switched off. Without it, a normal drone would drift away with the wind.
+
+### 3-06 Green circles appear on the camera image (5.5 s)
+The node compares each camera image with the nearest snapshot. The green circles are features it recognises.
+
+### 3-07 Flying home on the camera position (2.5 s on the last picture)
+From those matches it works out where the drone is (yellow line) and sends that to the autopilot, which flies home.
+
+### 3-08 Landed (4.0 s). {metres} = distance from the take-off point
+It lands {metres} m from where it took off.
+
+### 3-09 End card, big line (5.0 s)
+This flight passed its test
+
+### 3-10 End card, second line. {all} = test flights, {passed} = flights that passed
+Across all {all} test flights, {passed} passed. It is not reliable yet.
+
+### 3-11 End card, small line
+A stabilised camera is the likely fix.
+
 ## Small labels inside the pictures
 
 ### L-01 Label on the survey map
@@ -119,3 +154,33 @@ drone flying this way
 
 ### L-05 Counter in the caption strip of clip 2
 Cows counted
+
+### L-06 Label above the camera image in clip 3
+Drone's camera
+
+### L-07 Badge when GPS is off
+GPS lost
+
+### L-08 Badge when GPS is on
+GPS working
+
+### L-09 Under the badge while GPS is off. {n} = matched features
+Matching features: {n}
+
+### L-10 Label above the map in clip 3
+Map
+
+### L-11 Map key: red dot
+drone
+
+### L-12 Map key: blue dot
+snapshot
+
+### L-13 Map key: white square
+take-off point
+
+### L-14 Map key: grey line
+true path
+
+### L-15 Map key: yellow line
+where the node thinks it is

@@ -4,9 +4,6 @@ HerdSight counts cattle using a drone and alerts the farmer when animals may be 
 
 A drone flies over each camp (paddock) and takes photos. The software counts the cattle in them, taking care that an animal caught in several photos is only counted once, and checks the total against the farm's herd records. It only raises an alert when the shortfall is big enough to be worth acting on. The idea is to help farmers spot theft and straying early, before a few missing animals turns into a lot.
 
-> **Status: work in progress, about 80% of planned tasks complete.**
-> HerdSight has not been flown on a real farm. Every result below comes from public drone data or from simulation, and each one says which. None of them is a field result.
-
 ---
 
 ## See it working
@@ -23,7 +20,7 @@ These two short clips show what HerdSight does. They loop, so you can watch them
 
 ## Results at a glance
 
-I set seven targets at the start, before the main work began (`configs/specs.yaml`). At the end I scored the finished system once on data kept aside for that: a farm from the public dataset that was never used for training or tuning, plus simulated farms and flights that had never been run. A script fills in this table from `results/`.
+I set seven targets at the start, before the main work began (`configs/specs.yaml`). At the end I scored the finished system once on data kept aside for that: a farm from the public dataset that was never used for training or tuning, plus simulated farms and flights that had never been run. A script fills in this table from `results/`. HerdSight has not yet been flown on a real farm, so every result here comes from public drone data or from simulation, and each section says which.
 
 <!-- scorecard:start -->
 | Target | Measured on | Target value | Result | |
@@ -59,18 +56,36 @@ flowchart LR
 | Drone mission | Plans and flies the survey with safety checks, in PX4 and Gazebo simulation | `ros2/`, `sim/` |
 | Farmer dashboard | Shows the results in plain language on a phone (working prototype) | `dashboard/`, `python/herdsight/dashboard/` |
 
-## Progress
+## Inside the drone: ROS 2 and PX4
 
-| Phase | | Status |
-|---|---|---|
-| 0 | Setup: code structure, automated checks, C++ core | Done |
-| 1 | Data audit, fair splits, baselines, fixed targets | Done |
-| 2 | Cattle detector | Final models chosen and tested. Detection on new farms is the main open problem |
-| 3 | Counting across photos | Done, and rerun with the final detector |
-| 4 | Herd records and alerts | Done, and refitted to the final detector's counting error |
-| 5 | Simulated drone mission | Runs end to end in automated tests. GPS-loss return and night counting are still in progress |
-| 6 | Farmer dashboard | Prototype built. The test with five people is still to do |
-| 7 | Final test and write-up | Each test set run once. Write-up in progress |
+The flying is done by ROS 2 nodes that talk to the PX4 autopilot, the open-source flight software many real drones run. Everything here is tested in Gazebo simulation, and the full mission runs as an automated test in GitHub Actions.
+
+```mermaid
+flowchart LR
+    subgraph SIM[Gazebo simulation]
+        CAM[Downward camera]
+    end
+    subgraph NODES[ROS 2 nodes]
+        M["Mission node (C++)<br/>behaviour tree: arm, take off,<br/>survey, return, land"]
+        CR["Camera-return node (Python)<br/>position from the camera<br/>when GPS fails"]
+    end
+    PX4[PX4 autopilot]
+    HB[Home base<br/>counting]
+    M -- position setpoints and commands --> PX4
+    PX4 -- position and status --> M
+    M -- each photo taken --> HB
+    CAM -- live images --> CR
+    PX4 -- attitude and GPS --> CR
+    CR -- position from the camera --> PX4
+```
+
+- The **mission node** is written in C++. A behaviour tree (BehaviorTree.CPP) runs the flight one step at a time: wait until the drone is ready, arm, take off, survey, fly home and land. It steers the drone by streaming position targets to PX4. If the node ever crashes, PX4 notices the stream has stopped and flies the drone home on its own.
+- The nodes share **custom ROS 2 messages and actions** (`ros2/herdsight_msgs`). Each photo is sent with the position PX4 itself estimated at that moment, never the simulator's true position, so home base works with the same information it would get on a real flight.
+- The survey logic has its own C++ unit tests (GoogleTest).
+
+**What the camera-return node sees.** If GPS fails during a flight, a drone no longer knows where it is and drifts with the wind. This node is HerdSight's answer. On the way out it saves snapshots of the ground. When GPS is lost, it matches each live camera image to those snapshots, works out where the drone is, and passes that position to PX4, which flies home. The clip below is one simulated test flight in a 5 m/s wind.
+
+![The camera-return node after GPS is lost: the live camera image with matched features, and a map of the drone's position from the camera against its true path](docs/figures/demo_3_gps_loss.gif)
 
 ## Results
 
@@ -96,17 +111,11 @@ Both farms improved as the detector saw more of their photos, but neither reache
 
 ### 3. The final test on a farm held back from the start (public data)
 
-![A herd of cattle grazing, photographed from a drone at about 100 m](docs/figures/photo_farm.jpg)
-
-*A survey photo from the public dataset: one camp, a herd of black-and-white cows, and the hedges, trees and farm track around them. This is the farm that was kept back for the final test.*
-
 ![Results on the held-back test farm against the targets](docs/figures/test_farm.svg)
 
 Before any work began, I set one farm in the public data aside and never used it for training or tuning. At the end I froze the final models and settings and scored that farm once: 62 photos with 1,355 cattle. The final detector found 69% of the cattle, and 74% of what it marked were actually cattle. The target was 80% for both. That lands between how it did on farms it had seen (73%) and on a farm left out of training (55%), which is roughly what I expected. These count as misses, and I didn't rerun the test to try to improve them.
 
-![Which cattle the final detector missed](docs/figures/test_farm_misses.svg)
-
-Most of the misses come down to crowding. When an animal stood within a body length of another, the detector found it 54% of the time. When it stood apart, it found it 82% of the time. How big the animal looked in the photo made almost no difference. Three quarters of the wrong marks were right next to a real animal, which suggests it was splitting one animal into two or merging two into one.
+Most of the misses come down to crowding. When an animal stood within a body length of another, the detector found it 54% of the time. When it stood apart, it found it 82% of the time. How big the animal looked in the photo made almost no difference. Three quarters of the wrong marks were right next to a real animal, which suggests it was splitting one animal into two or merging two into one. Afterwards I tried showing the detector each photo mirrored and enlarged as well, checked on the training farms only. It found no more of the crowded animals, so I left the detector as it was (D-58).
 
 ![The detector's marks on a tightly packed herd: 42 of 72 cows found](docs/figures/photo_crowded.jpg)
 
@@ -115,10 +124,6 @@ Most of the misses come down to crowding. When an animal stood within a body len
 The photos on this farm are much more crowded than the ones it learned from: about 22 cattle each, compared with about 3. The count for each photo was off by 2.2 animals on average, against a target of 0.45. For photos with 20 or more animals that is under 5%. Each count also comes with a likely range, and that range held the true count on 79% of photos when the target was at least 85%. I think that's because the ranges were fitted on sparse photos. Afterwards I tried ranges that get wider as the count grows, checked on the training data only, but they came out too wide to be any use (D-55). The small onboard model, which is meant to spot herds during the flight, found 52% of the herds on this farm. In earlier tests it found 99%. Again, the animals were standing close together.
 
 ### 4. Counting a whole flight (public data)
-
-![Two overlapping drone photos with the same cows joined by lines](docs/figures/photo_overlap.jpg)
-
-*Two photos taken two seconds apart on one flight. Most cows appear in both, so adding the photos up gives 106. Joining each cow to itself across the two photos (yellow lines, checked by hand) leaves 54 different animals. Counting across photos means doing this for a whole flight.*
 
 ![Whole-flight count error](docs/figures/flight_count_error.svg)
 
@@ -138,9 +143,7 @@ With the final detector's counting error, none of the rules reaches the box. I t
 
 When a drone loses GPS, the autopilot no longer knows where it is. It comes down "blind" and the wind carries it away. In simulation that put it about 200 m from where it took off in calm air, and 900 m away in a 5 m/s wind. To deal with this, HerdSight saves reference frames from its downward camera while GPS is still working. Once GPS is gone, it matches each new frame against those references, works out where it is, and hands that position to the autopilot so it can fly home.
 
-![Camera return path](docs/figures/camera_return_path.svg)
-
-The first chart shows every valid test flight over six rounds of testing. For each round I wrote the pass rule down before flying. The camera return has landed within 0.3 m of its take-off point several times, in calm air and in a 5 m/s wind, but it isn't reliable yet: only 3 of 12 flights passed. In the last round, on a world it hadn't flown before, it passed in a 5 m/s wind and landed 0.3 m away. In calm air, oddly, it lost track of its position close to the ground, fell back to a blind descent, and landed 11 m away. In a 10 m/s wind it landed 0.2 m away, but its position errors on the way home went past the limits. The camera is fixed to the drone's body, so when the drone leans hard into the wind the camera sees the ground at an angle. I think a stabilised camera would fix most of this.
+The chart shows every valid test flight over six rounds of testing, and the clip in "Inside the drone" above shows one of them from the node's point of view. For each round I wrote the pass rule down before flying. The camera return has landed within 0.3 m of its take-off point several times, in calm air and in a 5 m/s wind, but it isn't reliable yet: only 3 of 12 flights passed. In the last round, on a world it hadn't flown before, it passed in a 5 m/s wind and landed 0.3 m away. In calm air, oddly, it lost track of its position close to the ground, fell back to a blind descent, and landed 11 m away. In a 10 m/s wind it landed 0.2 m away, but its position errors on the way home went past the limits. The camera is fixed to the drone's body, so when the drone leans hard into the wind the camera sees the ground at an angle. I think a stabilised camera would fix most of this.
 
 ### 7. Counting at night with a thermal camera (simulation)
 

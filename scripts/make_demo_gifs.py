@@ -174,8 +174,8 @@ def card(lines: list[tuple[str, int, bool, tuple]]) -> Image.Image:
     return img
 
 
-def save_gif(frames: list[Image.Image], durations: list[int], path: Path) -> None:
-    pal = [f.convert("P", palette=Image.ADAPTIVE, colors=96) for f in frames]
+def save_gif(frames: list[Image.Image], durations: list[int], path: Path, colors: int = 96) -> None:
+    pal = [f.convert("P", palette=Image.ADAPTIVE, colors=colors) for f in frames]
     pal[0].save(
         path, save_all=True, append_images=pal[1:], duration=durations, loop=0, optimize=True
     )
@@ -782,19 +782,280 @@ def demo_count(out: Path) -> dict:
     }
 
 
+# ------------------------------------------------- clip 3: the camera-return node (ROS 2, simulation)
+def demo_gps(out: Path) -> dict:
+    """What the camera-return ROS 2 node sees on a flight where GPS is switched off: the live
+    downward camera image, the ground snapshots it saved while GPS worked, the features it matches
+    between them, and its own position estimate against the true path. From the stored test 6
+    flight in 5 m/s wind (sim/bridge/camera_return.py, results/phase5/camera_return_test6_wind5.json).
+    The feature matches are recomputed with the node's own matching code
+    (herdsight.geo.visual_fix) for display; the positions are the node's logged estimates."""
+    import importlib.util
+
+    from herdsight.geo import visual_fix as vf
+
+    name = "camera_return_test6_seed8_wind5"
+    run = storage_path("runs", "phase5_sitl", name)
+    rows = list(csv.DictReader(run.joinpath("camera_return.csv").open()))
+    for r in rows:
+        r["t"] = float(r["t_s"])
+    t_lost = next(r["t"] for r in rows if r["event"] == "gps_lost")
+    t_stop = next(r["t"] for r in rows if r["event"] == "vision_stopped")
+    keyrows = [r for r in rows if r["event"] == "keyframe"]
+    frames_dir = run / "frames"
+    stamps = sorted(int(p.stem) for p in frames_dir.glob("*.png"))
+    stamp_t = np.array(stamps) / 1e6
+
+    def image_at(t: float) -> np.ndarray:
+        i = int(np.clip(np.searchsorted(stamp_t, t), 0, len(stamps) - 1))
+        return cv2.imread(str(frames_dir / f"{stamps[i]}.png"), cv2.IMREAD_GRAYSCALE)
+
+    keyframes = [(float(r["est_e"]), float(r["est_n"]), image_at(r["t"]), r["t"]) for r in keyrows]
+    est_rows = [r for r in rows if r["est_e"]]
+    est_t = np.array([r["t"] for r in est_rows])
+
+    def row_at(t: float) -> dict:
+        return est_rows[int(np.clip(np.searchsorted(est_t, t) - 1, 0, len(est_rows) - 1))]
+
+    check = json.loads((REPO_ROOT / "results/phase5/camera_return_test6_wind5.json").read_text())
+    spec = importlib.util.spec_from_file_location(
+        "mrf", REPO_ROOT / "scripts" / "make_readme_figures.py"
+    )
+    mrf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mrf)
+    flights = mrf.camera_return_flights()
+
+    # ---- the map panel (right half)
+    mx0, mw_ = W // 2 + 4, W // 2 - 4
+    tru = np.array([[float(r["true_e"]), float(r["true_n"])] for r in est_rows])
+    kfp = np.array([[k[0], k[1]] for k in keyframes])
+    allp = np.vstack([tru, kfp])
+    lo, hi = allp.min(0) - 15, allp.max(0) + 15
+    sc = min((mw_ - 20) / (hi[0] - lo[0]), (PIC_H - 60) / (hi[1] - lo[1]))
+    cx0 = mx0 + (mw_ - (hi[0] - lo[0]) * sc) / 2
+    cy0 = (PIC_H + (hi[1] - lo[1]) * sc) / 2  # map centred vertically
+
+    def mp(e: float, n: float) -> tuple[float, float]:
+        return (cx0 + (e - lo[0]) * sc, cy0 - (n - lo[1]) * sc)
+
+    def scene(t: float) -> Image.Image:
+        img = Image.new("RGB", (W, PIC_H), (20, 24, 28))
+        d = ImageDraw.Draw(img, "RGBA")
+        lost = t >= t_lost
+        # live camera (left half)
+        live = image_at(min(t, t_stop - 3))  # on the ground the camera sees only a blur
+        lh = int(live.shape[0] * (W // 2 - 4) / live.shape[1])
+        rgb = cv2.cvtColor(cv2.resize(live, (W // 2 - 4, lh)), cv2.COLOR_GRAY2RGB)
+        y_img = 60
+        img.paste(Image.fromarray(rgb), (0, y_img))
+        n_match = 0
+        r = row_at(t)
+        est = np.array([float(r["est_e"]), float(r["est_n"])])
+        near = None
+        if lost and t <= t_stop:
+            near = int(np.argmin(np.hypot(*(kfp - est).T)))
+            kp, des = vf._orb().detectAndCompute(vf._even(live), None)
+            kk, kd = vf._orb().detectAndCompute(vf._even(keyframes[near][2]), None)
+            if des is not None and kd is not None and len(kp) > 10:
+                pairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(des, kd, k=2)
+                good = [m for m, *rest in pairs if rest and m.distance < 0.8 * rest[0].distance]
+                if len(good) >= 10:
+                    src = np.float32([kp[m.queryIdx].pt for m in good])
+                    dst = np.float32([kk[m.trainIdx].pt for m in good])
+                    _, mask = cv2.estimateAffinePartial2D(
+                        src, dst, method=cv2.RANSAC, ransacReprojThreshold=4.0
+                    )
+                    if mask is not None:
+                        s2 = (W // 2 - 4) / live.shape[1]
+                        for (x, y), ok in zip(src, mask.ravel(), strict=True):
+                            if ok:
+                                n_match += 1
+                                px_, py_ = x * s2, y * s2 + y_img
+                                d.ellipse(
+                                    [px_ - 3, py_ - 3, px_ + 3, py_ + 3], outline=GREEN, width=2
+                                )
+        # status above the live image
+        f = font(17, True)
+        d.text((12, 8), cap("L-06", "Drone's camera"), font=f, fill=(220, 225, 230))
+        gps_col = (230, 70, 60) if lost else (60, 190, 90)
+        gps_txt = cap("L-07", "GPS lost") if lost else cap("L-08", "GPS working")
+        tw = d.textlength(gps_txt, font=f)
+        d.rounded_rectangle([W // 2 - 20 - tw - 16, 6, W // 2 - 14, 34], radius=6, fill=gps_col)
+        d.text((W // 2 - 20 - tw - 8, 9), gps_txt, font=f, fill=(255, 255, 255))
+        if lost and t <= t_stop:
+            d.text(
+                (12, 36),
+                cap("L-09", "Matching features: {n}", n=n_match),
+                font=font(15, True),
+                fill=GREEN if n_match >= 40 else (230, 150, 60),
+            )
+        # map (right half)
+        d.text((mx0 + 8, 8), cap("L-10", "Map"), font=f, fill=(220, 225, 230))
+        hx, hy = mp(0, 0)
+        d.rectangle([hx - 7, hy - 7, hx + 7, hy + 7], outline=(255, 255, 255), width=2)
+        for k, (e, n, _, tk) in enumerate(keyframes):
+            if tk <= t:
+                x, y = mp(e, n)
+                col = (255, 255, 255) if near == k else BLUE
+                d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=col)
+        seen = [r2 for r2 in est_rows if r2["t"] <= t]
+        if len(seen) > 1:
+            d.line(
+                [mp(float(a["true_e"]), float(a["true_n"])) for a in seen],
+                fill=(150, 150, 150),
+                width=2,
+            )
+            after = [a for a in seen if a["t"] >= t_lost]
+            if len(after) > 1:
+                d.line(
+                    [mp(float(a["est_e"]), float(a["est_n"])) for a in after], fill=YELLOW, width=3
+                )
+        x, y = mp(*est)
+        if near is not None:
+            d.line([(x, y), mp(*kfp[near])], fill=(255, 255, 255, 160), width=1)
+        d.ellipse([x - 8, y - 8, x + 8, y + 8], fill=RED, outline=(255, 255, 255), width=2)
+        # key under the map
+        fk = font(14, True)
+        ky = PIC_H - 70
+        items = [
+            ((RED, "dot"), cap("L-11", "drone")),
+            ((BLUE, "dot"), cap("L-12", "snapshot")),
+            (((255, 255, 255), "square"), cap("L-13", "take-off point")),
+            (((150, 150, 150), "line"), cap("L-14", "true path")),
+            ((YELLOW, "line"), cap("L-15", "where the node thinks it is")),
+        ]
+        kx = mx0 + 10
+        for k, ((col, kind), word) in enumerate(items):
+            yy = ky + (k // 3) * 24
+            if k % 3 == 0:
+                kx = mx0 + 10
+            if kind == "dot":
+                d.ellipse([kx, yy + 3, kx + 12, yy + 15], fill=col)
+            elif kind == "square":
+                d.rectangle([kx, yy + 3, kx + 12, yy + 15], outline=col, width=2)
+            else:
+                d.line([(kx, yy + 9), (kx + 18, yy + 9)], fill=col, width=3)
+            d.text((kx + 22, yy), word, font=fk, fill=(220, 225, 230))
+            kx += 30 + d.textlength(word, font=fk) + 14
+        return img
+
+    frames: list[Image.Image] = [
+        card(
+            [
+                (cap("3-02", "Inside the drone"), 24, True, MUTED),
+                (cap("3-01", "When GPS fails: the camera-return node"), 34, True, INK),
+                (cap("3-03", "Simulation: PX4 autopilot, ROS 2 and Gazebo"), 19, False, MUTED),
+            ]
+        )
+    ]
+    durs = [secs("3-01", 3000)]
+    t_first = keyframes[0][3] + 25  # once the drone is up at survey height
+    frames.append(
+        frame(
+            scene(t_first + 4),
+            cap(
+                "3-04",
+                "On the way out, while GPS works, the node saves snapshots of the ground. They are the blue dots on the map.",
+            ),
+        )
+    )
+    durs.append(secs("3-04", 4500))
+    for t in np.linspace(t_first + 4, t_lost - 1, 14):
+        frames.append(
+            frame(
+                scene(float(t)),
+                cap(
+                    "3-04",
+                    "On the way out, while GPS works, the node saves snapshots of the ground. They are the blue dots on the map.",
+                ),
+            )
+        )
+        durs.append(160)
+    frames.append(
+        frame(
+            scene(t_lost + 0.5),
+            cap(
+                "3-05",
+                "Then GPS is switched off. Without it, a normal drone would drift away with the wind.",
+            ),
+        )
+    )
+    durs.append(secs("3-05", 4500))
+    frames.append(
+        frame(
+            scene(t_lost + 2),
+            cap(
+                "3-06",
+                "The node compares each camera image with the nearest snapshot. The green circles are features it recognises.",
+            ),
+        )
+    )
+    durs.append(secs("3-06", 5500))
+    t_land = t_stop + 2
+    mid_text = cap(
+        "3-07",
+        "From those matches it works out where the drone is (yellow line) and sends that to the autopilot, which flies home.",
+    )
+    for t in np.linspace(t_lost + 2, t_land, 40):
+        frames.append(frame(scene(float(t)), mid_text))
+        durs.append(220)
+    durs[-1] = secs("3-07", 2500)
+    landed = check["touchdown_distance_from_launch_m"]
+    frames.append(
+        frame(
+            scene(t_land),
+            cap("3-08", "It lands {metres} m from where it took off.", metres=f"{landed:.1f}"),
+        )
+    )
+    durs.append(secs("3-08", 4000))
+    n_pass, n_all = sum(f["passed"] for f in flights), len(flights)
+    frames.append(
+        card(
+            [
+                (cap("3-09", "This flight passed its test"), 32, True, (40, 120, 70)),
+                (
+                    cap(
+                        "3-10",
+                        "Across all {all} test flights, {passed} passed. It is not reliable yet.",
+                        all=n_all,
+                        passed=n_pass,
+                    ),
+                    22,
+                    False,
+                    INK,
+                ),
+                (cap("3-11", "A stabilised camera is the likely fix."), 18, False, MUTED),
+            ]
+        )
+    )
+    durs.append(secs("3-09", 5000))
+    save_gif(frames, durs, out / "demo_3_gps_loss.gif", colors=192)
+    return {
+        "flight": name,
+        "landed_m": round(landed, 2),
+        "keyframes": len(keyframes),
+        "flights": n_all,
+        "passed": n_pass,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "docs" / "figures")
+    ap.add_argument("--only", choices=("1", "2", "3"), default=None)
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    info = {
-        "note": "Step 1 is simulation; step 2 uses public drone photos (ICAERUS). Not field results.",
-        "survey": demo_survey(args.out),
-        "count": demo_count(args.out),
-    }
-    (REPO_ROOT / "results" / "readme_demos.json").write_text(
-        json.dumps(info, indent=1) + "\n", encoding="utf-8"
+    dest = REPO_ROOT / "results" / "readme_demos.json"
+    info = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else {}
+    info["note"] = (
+        "Clips 1 and 3 are simulation; clip 2 uses public drone photos (ICAERUS). "
+        "Not field results."
     )
+    jobs = {"1": ("survey", demo_survey), "2": ("count", demo_count), "3": ("gps_loss", demo_gps)}
+    for code, (key, fn) in jobs.items():
+        if args.only in (None, code):
+            info[key] = fn(args.out)
+    dest.write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(info, indent=1))
     return 0
 

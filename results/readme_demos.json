@@ -1,5 +1,5 @@
 {
- "note": "Step 1 is simulation; step 2 uses public drone photos (ICAERUS). Not field results.",
+ "note": "Clips 1 and 3 are simulation; clip 2 uses public drone photos (ICAERUS). Not field results.",
  "survey": {
   "flight": "s5_batch_seed5",
   "photos": 44
@@ -16,5 +16,12 @@
   "new_in_photo_2": 5,
   "count": 50,
   "hand_count": 45
+ },
+ "gps_loss": {
+  "flight": "camera_return_test6_seed8_wind5",
+  "landed_m": 0.29,
+  "keyframes": 40,
+  "flights": 12,
+  "passed": 3
  }
 }
