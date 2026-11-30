@@ -1,0 +1,96 @@
+{
+ "note": "Laptop CPU, not the drone's computer. Public data.",
+ "cpu": "AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD",
+ "machine": "AMD Ryzen 7 5700U laptop, 16 GB, 8 cores",
+ "onnxruntime": "1.22.0",
+ "python": "3.12.10",
+ "models": {
+  "D-FINE S (home base)": {
+   "file_mb": 41.6,
+   "parameters_millions": 10.2,
+   "ms_per_tile": {
+    "1": 871.8,
+    "4": 300.3,
+    "8": 255.4
+   }
+  },
+  "D-FINE N (drone)": {
+   "file_mb": 15.4,
+   "parameters_millions": 3.7,
+   "ms_per_tile": {
+    "1": 350.3,
+    "4": 136.7,
+    "8": 119.4
+   }
+  }
+ },
+ "whole_photo": {
+  "4000x3000": {
+   "tiles": 63,
+   "seconds": 17.2,
+   "onboard_tiles_at_1920_px": 12
+  },
+  "5280x3956": {
+   "tiles": 108,
+   "seconds": 28.7,
+   "onboard_tiles_at_1920_px": 12
+  }
+ },
+ "int8": {
+  "model": "ref_fold0, scored on fold 0",
+  "variants": {
+   "fp32": {
+    "file_mb": 41.6,
+    "ms_per_tile_8_threads": 253.3,
+    "recall": 0.8245,
+    "precision_on_tiles_with_animals": 0.9838,
+    "false_marks_per_empty_tile": 0.0125,
+    "animals": 1624,
+    "tiles_with_animals": 400,
+    "empty_tiles": 400
+   },
+   "int8_conv": {
+    "file_mb": 26.9,
+    "ms_per_tile_8_threads": 294.9,
+    "recall": 0.8183,
+    "precision_on_tiles_with_animals": 0.9575,
+    "false_marks_per_empty_tile": 0.0125,
+    "animals": 1624,
+    "tiles_with_animals": 400,
+    "empty_tiles": 400,
+    "speed_up": 0.86,
+    "worth_using": false
+   },
+   "int8_conv_matmul": {
+    "file_mb": 24.2,
+    "ms_per_tile_8_threads": 286.3,
+    "recall": 0.822,
+    "precision_on_tiles_with_animals": 0.9591,
+    "false_marks_per_empty_tile": 0.0125,
+    "animals": 1624,
+    "tiles_with_animals": 400,
+    "empty_tiles": 400,
+    "speed_up": 0.88,
+    "worth_using": false
+   },
+   "int8_dynamic": {
+    "file_mb": 26.3,
+    "ms_per_tile_8_threads": 235.4,
+    "recall": 0.5259,
+    "precision_on_tiles_with_animals": 0.9839,
+    "false_marks_per_empty_tile": 0.0075,
+    "animals": 1624,
+    "tiles_with_animals": 400,
+    "empty_tiles": 400,
+    "speed_up": 1.08,
+    "worth_using": false
+   }
+  },
+  "first_attempt_8_bit_weights": {
+   "note": "First run, before reduce_range: 8-bit weights overflow on this CPU. Kept for the record; scored on 18 empty tiles only.",
+   "int8_conv_recall": 0.428,
+   "int8_conv_matmul_recall": 0.4372,
+   "int8_dynamic_recall": 0.79
+  }
+ }
+}

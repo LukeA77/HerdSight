@@ -3,26 +3,57 @@
  "best": {
   "image": "Other_farms/DJI_202403221522_070/DJI_20240322152517_0007_V.JPG",
   "animals_in_photo": 57,
-  "found_in_photo": 48,
+  "found_in_photo": 52,
   "marks_in_photo": 55,
   "close_up": {
    "animals": 31,
-   "found": 29,
-   "wrong_marks": 2
+   "found": 30,
+   "found_centre_off": 1,
+   "wrong_marks": 1
   },
   "file": "docs/figures/photo_detections.jpg"
  },
  "worst": {
   "image": "Other_farms/DJI_202403221522_071/DJI_20240322153507_0066_V.JPG",
   "animals_in_photo": 90,
-  "found_in_photo": 55,
+  "found_in_photo": 81,
   "marks_in_photo": 84,
   "close_up": {
    "animals": 72,
-   "found": 42,
-   "wrong_marks": 24
+   "found": 63,
+   "found_centre_off": 21,
+   "wrong_marks": 3
   },
   "file": "docs/figures/photo_crowded.jpg"
+ },
+ "farmyard": {
+  "image": "Other_farms/DJI_202310241131_062/DJI_20231024114937_0003_V.JPG",
+  "animals_in_photo": 14,
+  "found_in_photo": 2,
+  "marks_in_photo": 4,
+  "close_up": {
+   "animals": 13,
+   "found": 1,
+   "found_centre_off": 0,
+   "wrong_marks": 0
+  },
+  "file": "docs/figures/photo_farmyard.jpg"
+ },
+ "wrong_marks": {
+  "shown": 8,
+  "of": 78,
+  "rule": "every 11th in file order",
+  "file": "docs/figures/photo_wrong_marks.jpg"
+ },
+ "derval": {
+  "image": "Derval/DJI_202308091442_012/DJI_20230809145621_0023_V.JPG",
+  "animals_in_photo": 13,
+  "found_in_photo": 1,
+  "close_up": {
+   "animals": 13,
+   "found": 1
+  },
+  "file": "docs/figures/photo_derval.jpg"
  },
  "overlap": {
   "flight": "Mauron/DJI_202306051839_025",

@@ -8,15 +8,6 @@
 
 ## Clip 1: the survey (simulation)
 
-### 1-01 Title card, big heading (2.0 s)
-The drone surveys the farm
-
-### 1-02 Title card, small line above the heading
-Step 1
-
-### 1-03 Title card, small line below the heading
-A simulated drone and farm.
-
 ### 1-04 Key, before the drone moves (2.0 s): red dot, then this word
 drone
 
@@ -37,15 +28,6 @@ This example has a total of {photos} photos. In the next step, the system counts
 
 ## Clip 2: counting the cows (real photos)
 
-### 2-01 Title card, big heading (3.0 s)
-Counting the cows in the photos
-
-### 2-02 Title card, small line above the heading
-Step 2
-
-### 2-03 Title card, small line below the heading
-There will be two photos taken a few seconds apart
-
 ### 2-04 Map: only the blue frame (photo 1) shown (3.2 s)
 The blue frame is the first photo taken.
 
@@ -62,7 +44,7 @@ The white box marks where the herd is.
 The darker part on the left is only in the first photo and the lighter part repeats in photo 2.
 
 ### 2-09 Green boxes on every cow (5.0 s). {photo1_cows}, {photo2_cows} = cows found in each photo
-The drone puts a green box on every cow it finds: {photo1_cows} in photo 1 and {photo2_cows} in photo 2.
+At home base, HerdSight puts a green box on every cow it finds: {photo1_cows} in photo 1 and {photo2_cows} in photo 2.
 
 ### 2-10 First two example lines appear (1.6 s each)
 Then a yellow line links to that same cow in photo 2.
@@ -71,34 +53,28 @@ Then a yellow line links to that same cow in photo 2.
 This represents cows that have been seen twice, once in each photo.
 
 ### 2-12 All the lines, matched cows turn yellow (5.2 s). {lines} = number of lines
-The drone finds {lines} cows that are already counted. Each with a line, and a yellow box.
+HerdSight links {lines} cows as already counted. Each gets a line and a yellow box.
 
 ### 2-13 Lines fade, yellow boxes stay (5.0 s)
 The cows in yellow boxes are not recounted.
 
 ### 2-14 Photo 1 cows with no partner circled in light blue (6.2 s). {photo1_alone} = number circled
-The {photo1_alone} circled cows in photo 1 stay green. They were either missed or not in photo 2.
+The {photo1_alone} circled cows in photo 1 got no line: they are outside photo 2, missed in it, or not linked.
 
-### 2-15 New cows in photo 2 circled in white (5.5 s). {new} = number circled
-The {new} circled cows in photo 2 stay green: they were not in photo 1.
+### 2-15 Cows in photo 2 with no line circled in white (8.0 s). {new} = number circled, {repeats} = also found in photo 1, {missed} = in photo 1 but not found there
+The {new} circled cows count as new, but {repeats} are repeats it failed to link ({missed} was missed in photo 1).
 
 ### 2-16 The counter goes up (4.5 s). {photo1_cows}, {new}, {count}
-Photo 1 = {photo1_cows} cows, Photo 2 = {new} cows, total = {count} cows.
+Photo 1 = {photo1_cows} cows, photo 2 adds {new}, total = {count} cows.
 
 ### 2-17 End card, big line (3.0 s). {count} = the count
-HerdSight counted {count} different cows
+HerdSight counted {count} cows
 
-### 2-18 End card, second line. {hand} = the hand count of the same two photos
-Correct Headcount = {hand}
+### 2-18 End card, second line. {hand} = the checked count of the same two photos
+Checked by eye: {hand}
 
-### 2-19 End card, small line added a moment later (5.0 s). {difference} = how far off it was
-In this example {difference} additional cows counted.
-
-### 2-19b The same line if it ever counts too few. {difference}
-In this example {difference} cows were missed.
-
-### 2-19c The same line if it ever gets the same number
-In this example the count was exactly right.
+### 2-19 End card, small line added a moment later (5.0 s). {difference} = how many too many
+So it counted {difference} too many.
 
 ## Clip 3: the camera-return node (simulation)
 

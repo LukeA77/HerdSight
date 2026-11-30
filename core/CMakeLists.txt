@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
 project(herdsight_core VERSION 0.0.1 LANGUAGES CXX)
 
-# HerdSight C++ core: geometry, matching and intervals shared by the onboard ROS 2 nodes and,
-# through pybind11, the Python evaluation. Every function here has a Python reference in
+# HerdSight C++ core: a port of the frame geometry and of linking animals between photos,
+# with a pybind11 module. Not yet used in the pipeline. Every function has a Python reference in
 # python/herdsight and a parity test in tests/test_core_parity.py.
 
 set(CMAKE_CXX_STANDARD 20)

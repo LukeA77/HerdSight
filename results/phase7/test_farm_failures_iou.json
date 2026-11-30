@@ -1,0 +1,1495 @@
+{
+ "note": "Post-test analysis of the single Phase 7 run's stored predictions under IoU matching; nothing re-run, tuned or scored again, no target changed. Public data, not a field result.",
+ "threshold": 0.8,
+ "iou": 0.5,
+ "all": {
+  "animals": 1355,
+  "found_iou": 0.8421,
+  "found_centre": 0.69,
+  "outcomes": {
+   "found": 935,
+   "found_centre_off": 206,
+   "below_cutoff": 201,
+   "not_found": 13
+  }
+ },
+ "centre_found_but_not_iou": 0,
+ "by_crowding": {
+  "crowded": {
+   "animals": 629,
+   "found_iou": 0.787,
+   "found_centre": 0.5421,
+   "outcomes": {
+    "found": 341,
+    "found_centre_off": 154,
+    "below_cutoff": 126,
+    "not_found": 8
+   }
+  },
+  "apart": {
+   "animals": 726,
+   "found_iou": 0.8898,
+   "found_centre": 0.8182,
+   "outcomes": {
+    "found": 594,
+    "found_centre_off": 52,
+    "below_cutoff": 75,
+    "not_found": 5
+   }
+  }
+ },
+ "by_ground": {
+  "rule": "green when at least 50% of the ground around the animal has Lab a* below 124; chosen after looking at the errors (exploratory)",
+  "green": {
+   "animals": 1073,
+   "found_iou": 0.9301,
+   "found_centre": 0.7633,
+   "outcomes": {
+    "found": 819,
+    "found_centre_off": 179,
+    "below_cutoff": 72,
+    "not_found": 3
+   }
+  },
+  "bare": {
+   "animals": 282,
+   "found_iou": 0.5071,
+   "found_centre": 0.4113,
+   "outcomes": {
+    "found": 116,
+    "found_centre_off": 27,
+    "below_cutoff": 129,
+    "not_found": 10
+   }
+  },
+  "green_crowded": {
+   "animals": 492,
+   "found_iou": 0.8984,
+   "found_centre": 0.6138,
+   "outcomes": {
+    "found": 302,
+    "found_centre_off": 140,
+    "below_cutoff": 48,
+    "not_found": 2
+   }
+  },
+  "green_apart": {
+   "animals": 581,
+   "found_iou": 0.957,
+   "found_centre": 0.8898,
+   "outcomes": {
+    "found": 517,
+    "found_centre_off": 39,
+    "below_cutoff": 24,
+    "not_found": 1
+   }
+  },
+  "bare_crowded": {
+   "animals": 137,
+   "found_iou": 0.3869,
+   "found_centre": 0.2847,
+   "outcomes": {
+    "found": 39,
+    "found_centre_off": 14,
+    "below_cutoff": 78,
+    "not_found": 6
+   }
+  },
+  "bare_apart": {
+   "animals": 145,
+   "found_iou": 0.6207,
+   "found_centre": 0.531,
+   "outcomes": {
+    "found": 77,
+    "found_centre_off": 13,
+    "below_cutoff": 51,
+    "not_found": 4
+   }
+  },
+  "at_other_cut_offs": {
+   "0.3": {
+    "green_found_iou": 0.9296,
+    "bare_found_iou": 0.4982,
+    "bare_animals": 275
+   },
+   "0.5": {
+    "green_found_iou": 0.9301,
+    "bare_found_iou": 0.5071,
+    "bare_animals": 282
+   },
+   "0.7": {
+    "green_found_iou": 0.9343,
+    "bare_found_iou": 0.523,
+    "bare_animals": 304
+   }
+  },
+  "cross_validation_farms": {
+   "all": {
+    "green": {
+     "animals": 2341,
+     "found_iou": 0.909
+    },
+    "bare": {
+     "animals": 1051,
+     "found_iou": 0.7621
+    }
+   },
+   "Derval": {
+    "green": {
+     "animals": 4,
+     "found_iou": 0.25
+    },
+    "bare": {
+     "animals": 208,
+     "found_iou": 0.3365
+    }
+   },
+   "Jalogny": {
+    "green": {
+     "animals": 1008,
+     "found_iou": 0.9405
+    },
+    "bare": {
+     "animals": 399,
+     "found_iou": 0.9298
+    }
+   },
+   "Mauron": {
+    "green": {
+     "animals": 1329,
+     "found_iou": 0.8871
+    },
+    "bare": {
+     "animals": 444,
+     "found_iou": 0.8108
+    }
+   }
+  }
+ },
+ "by_edge": {
+  "edge": {
+   "animals": 15,
+   "found_iou": 0.6,
+   "found_centre": 0.5333,
+   "outcomes": {
+    "found": 8,
+    "found_centre_off": 1,
+    "below_cutoff": 5,
+    "not_found": 1
+   }
+  },
+  "inside": {
+   "animals": 1340,
+   "found_iou": 0.8448,
+   "found_centre": 0.6918,
+   "outcomes": {
+    "found": 927,
+    "found_centre_off": 205,
+    "below_cutoff": 196,
+    "not_found": 12
+   }
+  }
+ },
+ "by_length_px": {
+  "cut_points_px": [
+   87.1,
+   99.3
+  ],
+  "small": {
+   "animals": 452,
+   "found_iou": 0.7765,
+   "found_centre": 0.6991,
+   "outcomes": {
+    "found": 316,
+    "found_centre_off": 35,
+    "below_cutoff": 94,
+    "not_found": 7
+   }
+  },
+  "middle": {
+   "animals": 451,
+   "found_iou": 0.8337,
+   "found_centre": 0.6918,
+   "outcomes": {
+    "found": 312,
+    "found_centre_off": 64,
+    "below_cutoff": 71,
+    "not_found": 4
+   }
+  },
+  "large": {
+   "animals": 452,
+   "found_iou": 0.9159,
+   "found_centre": 0.6792,
+   "outcomes": {
+    "found": 307,
+    "found_centre_off": 107,
+    "below_cutoff": 36,
+    "not_found": 2
+   }
+  }
+ },
+ "by_animals_in_photo": {
+  "1-4": {
+   "animals": 20,
+   "found_iou": 1.0,
+   "found_centre": 1.0,
+   "outcomes": {
+    "found": 20,
+    "found_centre_off": 0,
+    "below_cutoff": 0,
+    "not_found": 0
+   }
+  },
+  "5-19": {
+   "animals": 370,
+   "found_iou": 0.6108,
+   "found_centre": 0.5351,
+   "outcomes": {
+    "found": 198,
+    "found_centre_off": 28,
+    "below_cutoff": 134,
+    "not_found": 10
+   }
+  },
+  "20+": {
+   "animals": 965,
+   "found_iou": 0.9275,
+   "found_centre": 0.743,
+   "outcomes": {
+    "found": 717,
+    "found_centre_off": 178,
+    "below_cutoff": 67,
+    "not_found": 3
+   }
+  }
+ },
+ "by_flight": {
+  "DJI_202310231750_060": {
+   "photos": 28,
+   "group": "Other_farms/20231023",
+   "animals": 214,
+   "found_iou": 0.6776,
+   "found_centre": 0.6121,
+   "outcomes": {
+    "found": 131,
+    "found_centre_off": 14,
+    "below_cutoff": 67,
+    "not_found": 2
+   },
+   "crowded": {
+    "animals": 57,
+    "found_iou": 0.4211,
+    "found_centre": 0.4035,
+    "outcomes": {
+     "found": 23,
+     "found_centre_off": 1,
+     "below_cutoff": 32,
+     "not_found": 1
+    }
+   },
+   "apart": {
+    "animals": 157,
+    "found_iou": 0.7707,
+    "found_centre": 0.6879,
+    "outcomes": {
+     "found": 108,
+     "found_centre_off": 13,
+     "below_cutoff": 35,
+     "not_found": 1
+    }
+   },
+   "green_ground": {
+    "animals": 49,
+    "found_iou": 0.9796,
+    "found_centre": 0.9592,
+    "outcomes": {
+     "found": 47,
+     "found_centre_off": 1,
+     "below_cutoff": 1,
+     "not_found": 0
+    }
+   },
+   "bare_ground": {
+    "animals": 165,
+    "found_iou": 0.5879,
+    "found_centre": 0.5091,
+    "outcomes": {
+     "found": 84,
+     "found_centre_off": 13,
+     "below_cutoff": 66,
+     "not_found": 2
+    }
+   },
+   "wrong_marks": 53,
+   "centre_offset_over_short_side": {
+    "mean_xy": [
+     -0.002,
+     0.016
+    ],
+    "median_distance": 0.018
+   }
+  },
+  "DJI_202310231833_061": {
+   "photos": 17,
+   "group": "Other_farms/20231023",
+   "animals": 106,
+   "found_iou": 0.6887,
+   "found_centre": 0.6415,
+   "outcomes": {
+    "found": 68,
+    "found_centre_off": 5,
+    "below_cutoff": 27,
+    "not_found": 6
+   },
+   "crowded": {
+    "animals": 28,
+    "found_iou": 0.25,
+    "found_centre": 0.1071,
+    "outcomes": {
+     "found": 3,
+     "found_centre_off": 4,
+     "below_cutoff": 17,
+     "not_found": 4
+    }
+   },
+   "apart": {
+    "animals": 78,
+    "found_iou": 0.8462,
+    "found_centre": 0.8333,
+    "outcomes": {
+     "found": 65,
+     "found_centre_off": 1,
+     "below_cutoff": 10,
+     "not_found": 2
+    }
+   },
+   "green_ground": {
+    "animals": 58,
+    "found_iou": 0.9483,
+    "found_centre": 0.9483,
+    "outcomes": {
+     "found": 55,
+     "found_centre_off": 0,
+     "below_cutoff": 3,
+     "not_found": 0
+    }
+   },
+   "bare_ground": {
+    "animals": 48,
+    "found_iou": 0.375,
+    "found_centre": 0.2708,
+    "outcomes": {
+     "found": 13,
+     "found_centre_off": 5,
+     "below_cutoff": 24,
+     "not_found": 6
+    }
+   },
+   "wrong_marks": 25,
+   "centre_offset_over_short_side": {
+    "mean_xy": [
+     0.007,
+     0.007
+    ],
+    "median_distance": 0.01
+   }
+  },
+  "DJI_202310241131_062": {
+   "photos": 5,
+   "group": "Other_farms/20231024",
+   "animals": 70,
+   "found_iou": 0.4,
+   "found_centre": 0.2714,
+   "outcomes": {
+    "found": 19,
+    "found_centre_off": 9,
+    "below_cutoff": 40,
+    "not_found": 2
+   },
+   "crowded": {
+    "animals": 53,
+    "found_iou": 0.4151,
+    "found_centre": 0.2453,
+    "outcomes": {
+     "found": 13,
+     "found_centre_off": 9,
+     "below_cutoff": 30,
+     "not_found": 1
+    }
+   },
+   "apart": {
+    "animals": 17,
+    "found_iou": 0.3529,
+    "found_centre": 0.3529,
+    "outcomes": {
+     "found": 6,
+     "found_centre_off": 0,
+     "below_cutoff": 10,
+     "not_found": 1
+    }
+   },
+   "green_ground": {
+    "animals": 1,
+    "found_iou": 0.0,
+    "found_centre": 0.0,
+    "outcomes": {
+     "found": 0,
+     "found_centre_off": 0,
+     "below_cutoff": 1,
+     "not_found": 0
+    }
+   },
+   "bare_ground": {
+    "animals": 69,
+    "found_iou": 0.4058,
+    "found_centre": 0.2754,
+    "outcomes": {
+     "found": 19,
+     "found_centre_off": 9,
+     "below_cutoff": 39,
+     "not_found": 2
+    }
+   },
+   "wrong_marks": 10,
+   "centre_offset_over_short_side": {
+    "mean_xy": [
+     -0.023,
+     0.02
+    ],
+    "median_distance": 0.036
+   }
+  },
+  "DJI_202403221522_070": {
+   "photos": 5,
+   "group": "Other_farms/20240322",
+   "animals": 344,
+   "found_iou": 0.9506,
+   "found_centre": 0.8198,
+   "outcomes": {
+    "found": 282,
+    "found_centre_off": 45,
+    "below_cutoff": 16,
+    "not_found": 1
+   },
+   "crowded": {
+    "animals": 89,
+    "found_iou": 0.9551,
+    "found_centre": 0.7191,
+    "outcomes": {
+     "found": 64,
+     "found_centre_off": 21,
+     "below_cutoff": 4,
+     "not_found": 0
+    }
+   },
+   "apart": {
+    "animals": 255,
+    "found_iou": 0.949,
+    "found_centre": 0.8549,
+    "outcomes": {
+     "found": 218,
+     "found_centre_off": 24,
+     "below_cutoff": 12,
+     "not_found": 1
+    }
+   },
+   "green_ground": {
+    "animals": 344,
+    "found_iou": 0.9506,
+    "found_centre": 0.8198,
+    "outcomes": {
+     "found": 282,
+     "found_centre_off": 45,
+     "below_cutoff": 16,
+     "not_found": 1
+    }
+   },
+   "bare_ground": {
+    "animals": 0,
+    "found_iou": null,
+    "found_centre": null,
+    "outcomes": {
+     "found": 0,
+     "found_centre_off": 0,
+     "below_cutoff": 0,
+     "not_found": 0
+    }
+   },
+   "wrong_marks": 10,
+   "centre_offset_over_short_side": {
+    "mean_xy": [
+     0.007,
+     -0.001
+    ],
+    "median_distance": 0.019
+   }
+  },
+  "DJI_202403221522_071": {
+   "photos": 7,
+   "group": "Other_farms/20240322",
+   "animals": 621,
+   "found_iou": 0.9147,
+   "found_centre": 0.7005,
+   "outcomes": {
+    "found": 435,
+    "found_centre_off": 133,
+    "below_cutoff": 51,
+    "not_found": 2
+   },
+   "crowded": {
+    "animals": 402,
+    "found_iou": 0.8881,
+    "found_centre": 0.592,
+    "outcomes": {
+     "found": 238,
+     "found_centre_off": 119,
+     "below_cutoff": 43,
+     "not_found": 2
+    }
+   },
+   "apart": {
+    "animals": 219,
+    "found_iou": 0.9635,
+    "found_centre": 0.8995,
+    "outcomes": {
+     "found": 197,
+     "found_centre_off": 14,
+     "below_cutoff": 8,
+     "not_found": 0
+    }
+   },
+   "green_ground": {
+    "animals": 621,
+    "found_iou": 0.9147,
+    "found_centre": 0.7005,
+    "outcomes": {
+     "found": 435,
+     "found_centre_off": 133,
+     "below_cutoff": 51,
+     "not_found": 2
+    }
+   },
+   "bare_ground": {
+    "animals": 0,
+    "found_iou": null,
+    "found_centre": null,
+    "outcomes": {
+     "found": 0,
+     "found_centre_off": 0,
+     "below_cutoff": 0,
+     "not_found": 0
+    }
+   },
+   "wrong_marks": 18,
+   "centre_offset_over_short_side": {
+    "mean_xy": [
+     -0.001,
+     0.003
+    ],
+    "median_distance": 0.026
+   }
+  }
+ },
+ "crowding_at_other_iou": {
+  "0.3": {
+   "crowded_found": 0.7997,
+   "apart_found": 0.9091
+  },
+  "0.5": {
+   "crowded_found": 0.787,
+   "apart_found": 0.8898
+  },
+  "0.7": {
+   "crowded_found": 0.6789,
+   "apart_found": 0.8581
+  }
+ },
+ "below_cutoff_scores": {
+  "n": 201,
+  "quartiles": [
+   0.017,
+   0.042,
+   0.246
+  ],
+  "at_least_0.5": 28,
+  "at_least_0.3": 45,
+  "at_least_0.1": 77
+ },
+ "wrong_marks": {
+  "total": 116,
+  "by_kind": {
+   "away_from_cattle": 85,
+   "badly_placed": 29,
+   "duplicate": 2
+  },
+  "within_a_body_length": 38,
+  "further_away": 78,
+  "further_away_at_photo_edge": 4,
+  "centre_rule_accepts": 0
+ },
+ "centre_rule_wrong_marks": {
+  "within_a_body_length": 244,
+  "of_those_an_iou_match": 206
+ },
+ "away_marks": [
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180722_0029_V.JPG",
+   "box": [
+    4668.6,
+    990.4,
+    4712.5,
+    1027.1
+   ],
+   "score": 0.906,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180722_0029_V.JPG",
+   "box": [
+    4922.0,
+    977.4,
+    4969.1,
+    1016.1
+   ],
+   "score": 0.856,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180727_0034_V.JPG",
+   "box": [
+    4312.1,
+    831.9,
+    4356.6,
+    872.8
+   ],
+   "score": 0.924,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180727_0034_V.JPG",
+   "box": [
+    4814.1,
+    760.9,
+    4858.2,
+    800.1
+   ],
+   "score": 0.921,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180727_0034_V.JPG",
+   "box": [
+    3167.8,
+    1523.5,
+    3271.7,
+    1583.4
+   ],
+   "score": 0.895,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180729_0036_V.JPG",
+   "box": [
+    1717.0,
+    3604.4,
+    1756.7,
+    3633.3
+   ],
+   "score": 0.814,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180732_0039_V.JPG",
+   "box": [
+    3442.0,
+    2424.4,
+    3473.4,
+    2443.8
+   ],
+   "score": 0.908,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180733_0040_V.JPG",
+   "box": [
+    3504.2,
+    2284.1,
+    3536.3,
+    2301.5
+   ],
+   "score": 0.834,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180734_0041_V.JPG",
+   "box": [
+    1673.6,
+    72.7,
+    1710.1,
+    119.9
+   ],
+   "score": 0.933,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180735_0042_V.JPG",
+   "box": [
+    3556.6,
+    1968.1,
+    3587.7,
+    1985.8
+   ],
+   "score": 0.883,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180736_0043_V.JPG",
+   "box": [
+    3527.9,
+    1740.7,
+    3558.1,
+    1761.0
+   ],
+   "score": 0.912,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180737_0044_V.JPG",
+   "box": [
+    1846.7,
+    1639.0,
+    1935.6,
+    1730.9
+   ],
+   "score": 0.938,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180737_0044_V.JPG",
+   "box": [
+    3405.8,
+    1441.6,
+    3430.7,
+    1467.1
+   ],
+   "score": 0.821,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180737_0044_V.JPG",
+   "box": [
+    4273.5,
+    2646.6,
+    4303.6,
+    2695.9
+   ],
+   "score": 0.87,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180738_0045_V.JPG",
+   "box": [
+    279.3,
+    1521.9,
+    331.6,
+    1555.1
+   ],
+   "score": 0.883,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180738_0045_V.JPG",
+   "box": [
+    4393.8,
+    2185.4,
+    4428.5,
+    2224.5
+   ],
+   "score": 0.918,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180739_0046_V.JPG",
+   "box": [
+    4389.2,
+    1698.8,
+    4428.8,
+    1737.3
+   ],
+   "score": 0.839,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180740_0047_V.JPG",
+   "box": [
+    313.8,
+    2538.5,
+    363.1,
+    2571.6
+   ],
+   "score": 0.9,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180740_0047_V.JPG",
+   "box": [
+    56.0,
+    2504.4,
+    103.9,
+    2537.0
+   ],
+   "score": 0.848,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180740_0047_V.JPG",
+   "box": [
+    567.7,
+    2569.8,
+    617.0,
+    2604.7
+   ],
+   "score": 0.93,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180741_0048_V.JPG",
+   "box": [
+    2756.9,
+    999.0,
+    2773.1,
+    1031.5
+   ],
+   "score": 0.91,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180741_0048_V.JPG",
+   "box": [
+    5245.1,
+    1710.9,
+    5272.5,
+    1769.4
+   ],
+   "score": 0.902,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180741_0048_V.JPG",
+   "box": [
+    443.2,
+    3578.8,
+    597.1,
+    3667.2
+   ],
+   "score": 0.899,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180751_0058_V.JPG",
+   "box": [
+    2758.3,
+    1253.0,
+    2775.0,
+    1285.5
+   ],
+   "score": 0.853,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180751_0058_V.JPG",
+   "box": [
+    1853.7,
+    2548.2,
+    1964.7,
+    2605.0
+   ],
+   "score": 0.876,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180751_0058_V.JPG",
+   "box": [
+    146.2,
+    3097.4,
+    193.5,
+    3135.8
+   ],
+   "score": 0.908,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180751_0058_V.JPG",
+   "box": [
+    405.2,
+    3110.3,
+    439.2,
+    3142.2
+   ],
+   "score": 0.806,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180751_0058_V.JPG",
+   "box": [
+    659.7,
+    3104.5,
+    707.2,
+    3144.8
+   ],
+   "score": 0.917,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180751_0058_V.JPG",
+   "box": [
+    915.2,
+    3106.4,
+    948.9,
+    3136.8
+   ],
+   "score": 0.848,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180752_0059_V.JPG",
+   "box": [
+    159.0,
+    3270.0,
+    194.3,
+    3302.5
+   ],
+   "score": 0.801,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180753_0060_V.JPG",
+   "box": [
+    58.4,
+    3232.7,
+    101.3,
+    3272.4
+   ],
+   "score": 0.899,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180753_0060_V.JPG",
+   "box": [
+    175.8,
+    3444.6,
+    219.6,
+    3484.5
+   ],
+   "score": 0.897,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180753_0060_V.JPG",
+   "box": [
+    428.9,
+    3467.5,
+    460.2,
+    3497.9
+   ],
+   "score": 0.886,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180753_0060_V.JPG",
+   "box": [
+    680.3,
+    3462.9,
+    724.9,
+    3506.7
+   ],
+   "score": 0.913,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180753_0060_V.JPG",
+   "box": [
+    1217.8,
+    3472.2,
+    1250.8,
+    3502.1
+   ],
+   "score": 0.872,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180754_0061_V.JPG",
+   "box": [
+    2759.3,
+    1799.3,
+    2775.3,
+    1832.4
+   ],
+   "score": 0.899,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180754_0061_V.JPG",
+   "box": [
+    693.1,
+    3662.1,
+    737.7,
+    3706.2
+   ],
+   "score": 0.889,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180754_0061_V.JPG",
+   "box": [
+    1226.4,
+    3676.8,
+    1255.8,
+    3707.1
+   ],
+   "score": 0.863,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180755_0062_V.JPG",
+   "box": [
+    710.4,
+    3864.9,
+    754.5,
+    3911.4
+   ],
+   "score": 0.829,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180756_0063_V.JPG",
+   "box": [
+    2761.7,
+    2223.6,
+    2778.3,
+    2257.4
+   ],
+   "score": 0.925,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180757_0064_V.JPG",
+   "box": [
+    1875.5,
+    3785.4,
+    1901.3,
+    3822.5
+   ],
+   "score": 0.801,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180758_0065_V.JPG",
+   "box": [
+    2767.1,
+    2648.5,
+    2783.9,
+    2683.7
+   ],
+   "score": 0.862,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180759_0066_V.JPG",
+   "box": [
+    2769.8,
+    2857.4,
+    2786.7,
+    2892.3
+   ],
+   "score": 0.925,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180759_0066_V.JPG",
+   "box": [
+    4247.4,
+    2973.4,
+    4288.7,
+    3005.9
+   ],
+   "score": 0.923,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180801_0068_V.JPG",
+   "box": [
+    2774.1,
+    3265.0,
+    2791.2,
+    3299.6
+   ],
+   "score": 0.848,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180801_0068_V.JPG",
+   "box": [
+    4238.2,
+    3362.8,
+    4278.6,
+    3394.6
+   ],
+   "score": 0.812,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231750_060/DJI_20231023180802_0069_V.JPG",
+   "box": [
+    4232.3,
+    3550.4,
+    4273.2,
+    3582.6
+   ],
+   "score": 0.868,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183831_0002_V.JPG",
+   "box": [
+    4711.7,
+    3384.8,
+    4760.6,
+    3452.9
+   ],
+   "score": 0.947,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183831_0002_V.JPG",
+   "box": [
+    513.3,
+    3614.6,
+    580.4,
+    3678.1
+   ],
+   "score": 0.878,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183904_0018_V.JPG",
+   "box": [
+    1222.0,
+    3899.8,
+    1253.4,
+    3937.8
+   ],
+   "score": 0.916,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183905_0019_V.JPG",
+   "box": [
+    1196.6,
+    3913.4,
+    1251.3,
+    3956.0
+   ],
+   "score": 0.91,
+   "edge": true
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183906_0020_V.JPG",
+   "box": [
+    32.8,
+    2480.2,
+    74.4,
+    2500.8
+   ],
+   "score": 0.941,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183917_0031_V.JPG",
+   "box": [
+    1461.0,
+    569.3,
+    1501.2,
+    617.3
+   ],
+   "score": 0.956,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183917_0031_V.JPG",
+   "box": [
+    2856.9,
+    1550.5,
+    2882.3,
+    1585.7
+   ],
+   "score": 0.923,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183919_0033_V.JPG",
+   "box": [
+    54.2,
+    438.2,
+    99.7,
+    501.8
+   ],
+   "score": 0.931,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183919_0033_V.JPG",
+   "box": [
+    0.1,
+    518.3,
+    42.1,
+    549.0
+   ],
+   "score": 0.906,
+   "edge": true
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183919_0033_V.JPG",
+   "box": [
+    0.0,
+    496.2,
+    47.2,
+    523.4
+   ],
+   "score": 0.9,
+   "edge": true
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183919_0033_V.JPG",
+   "box": [
+    7.1,
+    812.3,
+    43.1,
+    850.4
+   ],
+   "score": 0.852,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183919_0033_V.JPG",
+   "box": [
+    22.5,
+    750.6,
+    63.9,
+    814.7
+   ],
+   "score": 0.839,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183919_0033_V.JPG",
+   "box": [
+    1152.8,
+    1621.1,
+    1199.5,
+    1661.9
+   ],
+   "score": 0.964,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183922_0036_V.JPG",
+   "box": [
+    3062.1,
+    2523.7,
+    3096.3,
+    2550.4
+   ],
+   "score": 0.872,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183923_0037_V.JPG",
+   "box": [
+    3199.2,
+    2526.3,
+    3236.3,
+    2549.7
+   ],
+   "score": 0.931,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183924_0038_V.JPG",
+   "box": [
+    1791.6,
+    1377.4,
+    1838.8,
+    1408.9
+   ],
+   "score": 0.818,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183924_0038_V.JPG",
+   "box": [
+    3329.7,
+    2471.1,
+    3367.2,
+    2490.7
+   ],
+   "score": 0.954,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183924_0038_V.JPG",
+   "box": [
+    1150.9,
+    3811.6,
+    1218.9,
+    3955.8
+   ],
+   "score": 0.961,
+   "edge": true
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183925_0039_V.JPG",
+   "box": [
+    149.4,
+    199.7,
+    221.1,
+    254.8
+   ],
+   "score": 0.947,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183925_0039_V.JPG",
+   "box": [
+    310.6,
+    530.2,
+    376.7,
+    580.8
+   ],
+   "score": 0.963,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183925_0039_V.JPG",
+   "box": [
+    2472.8,
+    1747.5,
+    2545.2,
+    1817.4
+   ],
+   "score": 0.869,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310231833_061/DJI_20231023183925_0039_V.JPG",
+   "box": [
+    3484.6,
+    2194.5,
+    3519.0,
+    2219.3
+   ],
+   "score": 0.92,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024114937_0003_V.JPG",
+   "box": [
+    26.9,
+    2759.9,
+    80.1,
+    2791.7
+   ],
+   "score": 0.926,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024114937_0003_V.JPG",
+   "box": [
+    1683.5,
+    2515.4,
+    1705.4,
+    2549.8
+   ],
+   "score": 0.867,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024114957_0023_V.JPG",
+   "box": [
+    1040.5,
+    321.2,
+    1075.0,
+    353.5
+   ],
+   "score": 0.858,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024114957_0023_V.JPG",
+   "box": [
+    2848.6,
+    3094.4,
+    2884.8,
+    3112.2
+   ],
+   "score": 0.915,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024115007_0033_V.JPG",
+   "box": [
+    3761.8,
+    2388.7,
+    3786.9,
+    2420.1
+   ],
+   "score": 0.892,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024115007_0033_V.JPG",
+   "box": [
+    4081.1,
+    3661.5,
+    4330.0,
+    3833.1
+   ],
+   "score": 0.855,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024115007_0033_V.JPG",
+   "box": [
+    4962.7,
+    3525.4,
+    5005.2,
+    3571.7
+   ],
+   "score": 0.929,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024115012_0038_V.JPG",
+   "box": [
+    813.2,
+    3624.5,
+    847.0,
+    3659.0
+   ],
+   "score": 0.853,
+   "edge": false
+  },
+  {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024115012_0038_V.JPG",
+   "box": [
+    1146.6,
+    3634.1,
+    1177.3,
+    3667.5
+   ],
+   "score": 0.925,
+   "edge": false
+  }
+ ]
+}

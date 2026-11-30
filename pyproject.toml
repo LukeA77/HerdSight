@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 infer = ["onnxruntime"]  # running exported detectors locally
+speed = ["onnx", "onnxruntime"]  # scripts/speed_study.py
 labels = ["opencv-python-headless"]  # oriented boxes from masks
 dev = [
     "pytest",

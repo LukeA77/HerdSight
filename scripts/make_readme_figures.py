@@ -22,7 +22,7 @@ import cv2
 import numpy as np
 import yaml
 
-from herdsight.utils.config import REPO_ROOT
+from herdsight.utils.config import REPO_ROOT, load_config
 
 FIG = REPO_ROOT / "docs" / "figures"
 RES = REPO_ROOT / "results"
@@ -124,64 +124,419 @@ def bars(
 
 
 def detector_figure(nums: dict) -> None:
-    d = load("phase2/g6_lofo.json")
-    farms = ["Derval", "Jalogny", "Mauron"]
-    known = [d["by_farm"][f]["official_cross_validation"]["centre_recall"] for f in farms]
-    unseen = [d["by_farm"][f]["leave_one_farm_out"]["centre_recall"] for f in farms]
-    known.append(d["pooled"]["official_cross_validation"]["centre_recall"])
-    unseen.append(d["pooled"]["leave_one_farm_out"]["centre_recall"])
-    nums["detector_recall_known_farms"] = round(known[-1], 3)
-    nums["detector_recall_unseen_farms"] = round(unseen[-1], 3)
+    d = load("phase2/dev_breakdown.json")
+    cv, lofo = d["cross_validation"], d["leave_one_farm_out"]
+    parts = [cv["found"]["other farms"], lofo["found"]["other farms"], lofo["found"]["Derval"]]
+    nums["dev_found_known_farms"] = round(parts[0]["centre"], 3)
+    nums["dev_found_same_farms_left_out"] = round(parts[1]["centre"], 3)
+    nums["dev_found_derval_cv"] = round(cv["found"]["Derval"]["centre"], 3)
+    nums["dev_found_derval_lofo"] = round(parts[2]["centre"], 3)
+    nums["dev_found_derval_lofo_iou"] = round(parts[2]["iou"], 3)
+    nums["detector_recall_known_farms"] = round(cv["found"]["all"]["centre"], 3)
+    nums["detector_recall_unseen_farms"] = round(lofo["found"]["all"]["centre"], 3)
     bars(
         "Share of cattle found by the detector",
-        "Public drone data, 1,323 photos, three French farms. Derval has one survey day, so it is "
-        "unseen in both. Not a field result.",
-        [*farms, "All farms"],
-        {"Tested on held-out survey days": known, "Tested on a farm left out of training": unseen},
-        [BLUE, ORANGE],
+        "Development farms, predictions on photos not trained on. Public data, not a field result.",
+        [
+            "Jalogny and Mauron, trained on",
+            "Jalogny and Mauron, left out",
+            "Derval, left out",
+        ],
+        {"Centre rule": [x["centre"] for x in parts], "IoU 0.5": [x["iou"] for x in parts]},
+        [ORANGE, BLUE],
         1.0,
         lambda v: f"{v:.0%}",
         "detector_recall.svg",
     )
 
 
+def hbars(
+    title: str,
+    note: str,
+    rows: list[tuple[str, float, tuple | list | None, str]],
+    path: str,
+    fmt: Callable[[float], str],
+    xmax: float = 1.0,
+    left: int = 250,
+    legend: list[tuple[str, str]] | None = None,
+) -> None:
+    """Horizontal bars: (label, value, 95% range or None, colour)."""
+    w, top, row = 720, 74, 38
+    pw = w - left - 80
+    h = top + row * len(rows) + (46 if legend else 30)
+    body = [text(20, 28, title, 17, weight="bold"), text(20, 48, note, 12, MUTED)]
+    for i in range(6):
+        gx = left + pw * i / 5
+        body.append(
+            f"<line x1='{gx:.1f}' x2='{gx:.1f}' y1='{top - 6}' y2='{top + row * len(rows) - 6}' "
+            f"stroke='{GRID}'/>"
+        )
+        body.append(text(gx, top + row * len(rows) + 10, fmt(xmax * i / 5), 11, MUTED, "middle"))
+    for i, (label, v, ci, col) in enumerate(rows):
+        y = top + i * row
+        bw = pw * min(v, xmax) / xmax
+        body.append(text(left - 12, y + 16, label, 12, INK, "end"))
+        body.append(f"<rect x='{left}' y='{y}' width='{bw:.1f}' height='24' fill='{col}' rx='2'/>")
+        end = bw
+        if ci:
+            a, b = (pw * min(c, xmax) / xmax for c in ci)
+            body.append(
+                f"<path d='M{left + a:.1f} {y + 12}H{left + b:.1f}' stroke='{INK}' "
+                "stroke-width='1.5'/>"
+            )
+            end = max(bw, b)
+        body.append(text(left + end + 8, y + 16, fmt(v), 12, INK, weight="bold"))
+    lx = left
+    for name, col in legend or []:
+        body.append(f"<rect x='{lx}' y='{h - 22}' width='12' height='12' fill='{col}'/>")
+        body.append(text(lx + 18, h - 12, name, 12))
+        lx += 40 + int(6.8 * len(name))
+    (FIG / path).write_text(svg(w, h, body), encoding="utf-8")
+
+
+def model_figure(nums: dict) -> None:
+    """The detectors tried, in the same cross-validation."""
+    ref = load("phase2/g4_comparison.json")["point"]
+    ap = {
+        "D-FINE S (used)": ref["dfine_ref"]["centre_ap"],
+        "D-FINE M (larger)": ref["dfine_g4m"]["centre_ap"],
+        "D-FINE S, heavier augmentation": load("phase2/g2_comparison.json")["point"]["dfine_g2"][
+            "centre_ap"
+        ],
+        "RTMDet-R (rotated boxes)": load("phase2/g7_comparison.json")["point"]["rtmdet_r"][
+            "centre_ap"
+        ],
+    }
+    for k, v in ap.items():
+        key = k.split(" (")[0].lower().replace(" ", "_").replace(",", "").replace("-", "_")
+        nums[f"model_ap_{key}"] = round(v, 3)
+    hbars(
+        "Detectors compared",
+        "Centre AP, same three-fold cross-validation on 1,323 photos. Public data.",
+        [(k, v, None, GREEN if "used" in k else BLUE) for k, v in ap.items()],
+        "models_compared.svg",
+        lambda v: f"{v:.2f}",
+        xmax=0.75,
+    )
+
+
+def speed_figure(nums: dict) -> None:
+    d = load("speed/cpu_speed.json")
+    for name, m in d["models"].items():
+        tag = "s" if "FINE S" in name else "n"
+        nums[f"speed_{tag}_file_mb"] = m["file_mb"]
+        nums[f"speed_{tag}_parameters_millions"] = m["parameters_millions"]
+        nums[f"speed_{tag}_ms_per_tile"] = m["ms_per_tile"]["8"]
+    nums["speed_photo_seconds"] = {k: v["seconds"] for k, v in d["whole_photo"].items()}
+    nums["speed_photo_tiles"] = {k: v["tiles"] for k, v in d["whole_photo"].items()}
+    v = d["int8"]["variants"]
+    nums["int8"] = {
+        k: {
+            m: x[m]
+            for m in (
+                "file_mb",
+                "ms_per_tile_8_threads",
+                "recall",
+                "precision_on_tiles_with_animals",
+            )
+        }
+        for k, x in v.items()
+    }
+    nums["int8_precision_drop"] = round(
+        v["fp32"]["precision_on_tiles_with_animals"]
+        - v["int8_conv_matmul"]["precision_on_tiles_with_animals"],
+        3,
+    )
+    nums["detector_threshold"] = load("phase7/test_farm.json")["calibration"]["home_base"][
+        "threshold"
+    ]
+    nums["int8_size_saving"] = round(1 - v["int8_conv_matmul"]["file_mb"] / v["fp32"]["file_mb"], 2)
+    names = {
+        "fp32": "FP32",
+        "int8_conv": "INT8 conv",
+        "int8_conv_matmul": "INT8 conv + matmul",
+        "int8_dynamic": "INT8 dynamic",
+    }
+    w, h, top = 720, 260, 92
+    body = [
+        text(20, 28, "INT8 against FP32 on a laptop CPU (D-FINE S)", 17, weight="bold"),
+        text(
+            20,
+            48,
+            "Cross-validation fold 0, threshold 0.80. Ryzen 7 5700U. Public data.",
+            12,
+            MUTED,
+        ),
+    ]
+    panels = (
+        ("Recall", "recall", 1.0, lambda q: f"{q:.0%}"),
+        ("Milliseconds per tile", "ms_per_tile_8_threads", 340, lambda q: f"{q:.0f}"),
+        ("File size (MB)", "file_mb", 48, lambda q: f"{q:.0f}"),
+    )
+    for pi, (title, key, top_v, fmt) in enumerate(panels):
+        x0, pw = 160 + pi * 188, 150
+        body.append(text(x0, 78, title, 12, INK, weight="bold"))
+        for i, (k, label) in enumerate(names.items()):
+            y = top + i * 36
+            if pi == 0:
+                body.append(text(x0 - 10, y + 16, label, 12, INK, "end"))
+            bw = pw * v[k][key] / top_v * 0.78
+            body.append(
+                f"<rect x='{x0}' y='{y}' width='{bw:.1f}' height='22' "
+                f"fill='{GREEN if k == 'fp32' else BLUE}' rx='2'/>"
+            )
+            body.append(text(x0 + bw + 6, y + 16, fmt(v[k][key]), 12, INK))
+    (FIG / "int8.svg").write_text(svg(w, h, body), encoding="utf-8")
+
+
+def derval_figure(nums: dict) -> None:
+    d = load("phase2/derval_study.json")
+    a, b = d["by_look"]["Derval"], d["by_look"]["Jalogny and Mauron"]
+    nums["derval_study"] = {
+        "tests": {k.replace(" ", "_"): v["found"] for k, v in d["tests"].items()},
+        "changes": {k.replace(" ", "_"): v["change_in_found"] for k, v in d["tests"].items()},
+        "derval": {k: v["found"] for k, v in a.items() if v["found"] is not None},
+        "others": {k: v["found"] for k, v in b.items() if v["found"] is not None},
+        "share_two_or_three": round(a["two or three"]["animals"] / a["all"]["animals"], 3),
+        "share_two_or_three_others": round(b["two or three"]["animals"] / b["all"]["animals"], 3),
+    }
+    keys = ["none of the three", "one of the three", "two or three"]
+    bars(
+        "Derval: dark coat, shade and touching, counted together",
+        "Share found (IoU 0.5) by models that never trained on the farm. Public data.",
+        ["None of the three", "One", "Two or three"],
+        {
+            "Jalogny and Mauron": [b[k]["found"] or 0 for k in keys],
+            "Derval": [a[k]["found"] or 0 for k in keys],
+        },
+        [BLUE, ORANGE],
+        1.0,
+        lambda v: f"{v:.0%}",
+        "derval.svg",
+    )
+
+
+def annotation_numbers(nums: dict) -> None:
+    """Counts of the manual labelling and review work, from the results files."""
+    f = load("data/s3_truth.json")["flights"]
+    sam = load("phase2/c6_sam_labels.json")["eye_check_result"]
+    nums["annotation"] = {
+        "link_questions": sum(v["tasks"] for v in f.values()),
+        "link_flights": len(f),
+        "relabelled_cows": load("data/kappa_fit.json")["n_answers"],
+        "outline_checks": sam["n"],
+        "outline_checks_good": sam["good"],
+    }
+
+
+def empty_photo_figure(nums: dict) -> None:
+    """False marks on photos with no cattle, added up over each development flight."""
+    d = load("phase2/dev_breakdown.json")
+    cv, lofo = (d[k]["empty_photos"] for k in ("cross_validation", "leave_one_farm_out"))
+    nums["dev_empty_marks_per_photo"] = round(cv["marks_per_photo"], 3)
+    nums["dev_empty_marks_per_photo_unseen"] = round(lofo["marks_per_photo"], 3)
+    nums["dev_empty_flight_max_unseen"] = lofo["marks_per_flight_max"]
+    nums["dev_empty_flights_with_none_unseen"] = lofo["flights_with_none"]
+    nums["dev_empty_photos"] = cv["photos"]
+    w, h, left, top, pw, ph = 720, 330, 60, 76, 630, 190
+    flights = sorted(
+        lofo["by_flight"], key=lambda f: (f.split("/")[0], -lofo["by_flight"][f]["marks"])
+    )
+    ymax = 100
+    body = [
+        text(20, 28, "False marks on photos with no cattle, per flight", 17, weight="bold"),
+        text(
+            20,
+            48,
+            "Each pair of bars is one flight. Marks are before matching between photos. "
+            "Public data.",
+            12,
+            MUTED,
+        ),
+    ]
+    for v in range(0, ymax + 1, 20):
+        y = top + ph - ph * v / ymax
+        body.append(
+            f"<line x1='{left}' x2='{left + pw}' y1='{y:.1f}' y2='{y:.1f}' stroke='{GRID}'/>"
+        )
+        body.append(text(left - 8, y + 4, str(v), 11, MUTED, "end"))
+    step = pw / len(flights)
+    for i, f in enumerate(flights):
+        for si, (part, col) in enumerate(((cv, BLUE), (lofo, ORANGE))):
+            bh = ph * part["by_flight"][f]["marks"] / ymax
+            body.append(
+                f"<rect x='{left + i * step + 4 + si * 11:.1f}' y='{top + ph - bh:.1f}' "
+                f"width='10' height='{bh:.1f}' fill='{col}'/>"
+            )
+    names = [f.split("/")[0] for f in flights]
+    for farm in dict.fromkeys(names):
+        a, n = names.index(farm), names.count(farm)
+        x0, x1 = left + a * step + 4, left + (a + n) * step - 4
+        body.append(
+            f"<line x1='{x0:.1f}' x2='{x1:.1f}' y1='{top + ph + 8}' y2='{top + ph + 8}' "
+            f"stroke='{MUTED}'/>"
+        )
+        body.append(text((x0 + x1) / 2, top + ph + 24, farm, 12, INK, "middle"))
+    for lx, name, col in (
+        (left, "Farm in training (Derval never is)", BLUE),
+        (left + 250, "Farm left out of training", ORANGE),
+    ):
+        body.append(f"<rect x='{lx}' y='{h - 24}' width='12' height='12' fill='{col}'/>")
+        body.append(text(lx + 18, h - 14, name, 12))
+    (FIG / "empty_photo_marks.svg").write_text(svg(w, h, body), encoding="utf-8")
+
+
+def photo_mix_figure(nums: dict) -> None:
+    """Cattle per photo: the development farms against the test farm."""
+    d = load("phase2/dev_breakdown.json")
+    mix = d["photos_by_cattle"]
+    bands = {"0": "None", "1-4": "1 to 4", "5-19": "5 to 19", "20+": "20 or more"}
+    share = {p: [c[b] / sum(c.values()) for b in bands] for p, c in mix.items()}
+    nums["dev_photos_empty"] = mix["development"]["0"]
+    nums["dev_photos"] = sum(mix["development"].values())
+    nums["dev_photos_empty_share"] = round(share["development"][0], 3)
+    mae = d["cross_validation"]["count_mae"]
+    nums["dev_count_mae_all"] = round(mae["all_photos"], 2)
+    nums["dev_count_mae_with_cattle"] = round(mae["photos_with_cattle"], 2)
+    bars(
+        "Cattle in each photo: development farms against the test farm",
+        "Share of photos. The count target and ranges were set on the development farms. "
+        "Public data.",
+        [f"{v}" for v in bands.values()],
+        {
+            f"Development ({nums['dev_photos']:,} photos)": share["development"],
+            f"Test farm ({sum(mix['test'].values())} photos)": share["test"],
+        },
+        [BLUE, ORANGE],
+        1.0,
+        lambda v: f"{v:.0%}",
+        "photo_mix.svg",
+    )
+
+
 def count_figure(nums: dict) -> None:
     v = load("phase3/dfine_ref_s3_v20.json")["verified"]
     o = load("phase3/oracle_s3_v20.json")["verified"]
-    keys = [
-        ("naive_mean_abs_relative_error", "Add up every photo"),
-        ("geotag_mean_abs_relative_error", "Match by GPS tag"),
-        ("registration_mean_abs_relative_error", "Match by image alignment"),
-    ]
-    groups = [label for _, label in keys]
-    det = [v[k] for k, _ in keys]
-    ora = [o[k] for k, _ in keys]
-    nums["flight_count_error_current"] = round(det[-1], 3)
-    nums["flight_count_error_perfect_detector"] = round(ora[-1], 3)
-    nums["flight_count_error_add_up"] = round(det[0], 3)
-    g = RES / "phase3" / "grouping_real_dfine_ref.json"
-    if g.exists():  # the final counting method (greedy joining, fixed gate), final detector
-        gr = json.loads(g.read_text(encoding="utf-8"))
-        fin = gr["dfine_ref"]["summary"]["greedy_fixed"]["mare"]
-        fin_ora = gr["labels"]["summary"]["greedy_fixed"]["mare"]
-        nums["flight_count_error_final_method"] = round(fin, 3)
-        nums["flight_count_error_final_method_perfect"] = round(fin_ora, 4)
-        groups.append("Final method")
-        det.append(fin)
-        ora.append(fin_ora)
-    bars(
-        "Whole-flight count error, 20 hand-verified flights",
-        "Mean error against the true count, final detector. Bars above 100% are cut off. "
-        "Public data.",
-        groups,
-        {"With the final detector": det, "With perfect detections": ora},
-        [BLUE, GREEN],
-        1.0,
-        lambda x: f"{x:.0%}",
-        "flight_count_error.svg",
-        target=(0.15, "target 15%"),
-        target_label_below=True,
+    fe = load("phase2/dev_breakdown.json")["flight_count_error"]
+    gr = load("phase3/grouping_real_dfine_ref.json")
+    fin, fin_ora = (gr[k]["summary"]["greedy_fixed"] for k in ("dfine_ref", "labels"))
+    nums["flight_count_error_current"] = round(v["registration_mean_abs_relative_error"], 3)
+    nums["flight_count_error_perfect_detector"] = round(
+        o["registration_mean_abs_relative_error"], 3
     )
+    nums["flight_count_error_add_up"] = round(v["naive_mean_abs_relative_error"], 3)
+    nums["flight_count_error_final_method"] = round(fin["mare"], 3)
+    nums["flight_count_error_final_method_ci95"] = [round(x, 3) for x in fin["mare_ci95"]]
+    nums["flight_count_error_final_method_perfect"] = round(fin_ora["mare"], 4)
+    nums["flight_count_final_minus_alignment_ci95"] = fe["final_minus_registration"]["ci95"]
+    sim = load("phase3/sim_test_dfine_ref.json")
+    nums["flight_count_error_simulated_test"] = round(sim["summary"]["greedy_fixed"]["mare"], 3)
+    nums["flight_count_simulated_test_flights"] = sim["flights"]
+    b = load("phase3/blind_count.json")
+    nums["blind_count_flights"] = len(b["flights"])
+    nums["blind_count_mean_difference"] = round(b["mean_absolute_relative_difference"], 3)
+    nums["blind_count_lower"] = sum(f["blind"] < f["verified"] for f in b["flights"])
+    m = fe["methods"]
+    groups = [
+        ("Match by GPS tag", m["geotag"]["mean"], m["geotag"]["ci95"], BLUE),
+        ("Match by image alignment", m["registration"]["mean"], m["registration"]["ci95"], BLUE),
+        ("Final method", fin["mare"], fin["mare_ci95"], BLUE),
+        ("Final method, perfect detections", fin_ora["mare"], fin_ora["mare_ci95"], GREEN),
+    ]
+    w, h, left, top, pw = 720, 280, 220, 84, 460
+
+    def x(q: float) -> float:
+        return left + pw * q / 0.8
+
+    body = [
+        text(20, 28, "Whole-flight count error, 20 hand-checked flights", 17, weight="bold"),
+        text(
+            20,
+            48,
+            "Mean error against the checked count, out of fold. Lines are 95% ranges over flights. "
+            "Public data.",
+            12,
+            MUTED,
+        ),
+    ]
+    for i in range(5):
+        body.append(
+            f"<line x1='{x(i / 5):.1f}' x2='{x(i / 5):.1f}' y1='{top}' y2='{top + 152}' "
+            f"stroke='{GRID}'/>"
+        )
+        body.append(text(x(i / 5), top + 170, f"{i / 5:.0%}", 11, MUTED, "middle"))
+    for i, (label, val, (lo, hi), col) in enumerate(groups):
+        y = top + 8 + i * 36
+        body.append(text(left - 12, y + 16, label, 12, INK, "end"))
+        body.append(
+            f"<rect x='{left}' y='{y}' width='{x(val) - left:.1f}' height='24' "
+            f"fill='{col}' rx='2'/>"
+        )
+        body.append(
+            f"<path d='M{x(lo):.1f} {y + 12}H{x(hi):.1f}M{x(lo):.1f} {y + 8}v8M{x(hi):.1f} "
+            f"{y + 8}v8' stroke='{INK}' stroke-width='1.5' fill='none'/>"
+        )
+        body.append(text(x(hi) + 8, y + 16, f"{val:.0%}", 12, INK, weight="bold"))
+    body.append(
+        f"<line x1='{x(0.15):.1f}' x2='{x(0.15):.1f}' y1='{top - 4}' y2='{top + 152}' "
+        f"stroke='{RED}' stroke-dasharray='6 4' stroke-width='1.5'/>"
+    )
+    body.append(text(x(0.15), top - 10, "target 15%", 11, RED, "middle"))
+    (FIG / "flight_count_error.svg").write_text(svg(w, h, body), encoding="utf-8")
+    flight_scatter(fe["per_flight"])
+
+
+def flight_scatter(per_flight: dict) -> None:
+    """Counted against checked total, one dot per flight."""
+    w, h, left, top, size, vmax = 720, 400, 80, 70, 260, 200
+
+    def xy(a: float, b: float) -> tuple[float, float]:
+        return left + size * 1.9 * a / vmax, top + size - size * b / vmax
+
+    body = [
+        text(20, 28, "Counted against checked total, one dot per flight", 17, weight="bold"),
+        text(
+            20,
+            48,
+            "Shaded: within the 15% target. Final method, out of fold. Public data.",
+            12,
+            MUTED,
+        ),
+    ]
+    (x0, y0), (x1, y1), (x2, y2) = xy(0, 0), xy(vmax, vmax * 0.85), xy(vmax / 1.15, vmax)
+    xc, yc = xy(vmax, vmax)
+    body.append(
+        f"<polygon points='{x0:.1f},{y0:.1f} {x1:.1f},{y1:.1f} {xc:.1f},{yc:.1f} "
+        f"{x2:.1f},{y2:.1f}' fill='{GREEN}' opacity='0.18'/>"
+    )
+    for v in range(0, vmax + 1, 50):
+        gx, gy = xy(v, v)
+        body.append(
+            f"<line x1='{left}' x2='{xc:.1f}' y1='{gy:.1f}' y2='{gy:.1f}' stroke='{GRID}'/>"
+        )
+        body.append(text(left - 8, gy + 4, str(v), 11, MUTED, "end"))
+        body.append(text(gx, top + size + 18, str(v), 11, MUTED, "middle"))
+    body.append(
+        f"<line x1='{x0:.1f}' x2='{xc:.1f}' y1='{y0:.1f}' y2='{yc:.1f}' stroke='{MUTED}' "
+        "stroke-dasharray='4 4'/>"
+    )
+    cols = {"Jalogny": BLUE, "Mauron": ORANGE, "Derval": RED}
+    for f, v in per_flight.items():
+        px, py = xy(v["truth"], v["counted"])
+        body.append(
+            f"<circle cx='{px:.1f}' cy='{py:.1f}' r='6' fill='{cols[f.split('/')[0]]}' "
+            "stroke='white' stroke-width='1.5'/>"
+        )
+    body.append(text(left + size * 0.95, top + size + 38, "Checked total", 12, MUTED, "middle"))
+    body.append(
+        f"<text transform='translate(28,{top + size / 2}) rotate(-90)' font-size='12' "
+        f"fill='{MUTED}' text-anchor='middle'>Counted</text>"
+    )
+    for i, (name, col) in enumerate(cols.items()):
+        y = top + 20 + i * 24
+        body.append(f"<circle cx='{xc + 24:.1f}' cy='{y - 4}' r='6' fill='{col}'/>")
+        body.append(text(xc + 38, y, name, 12))
+    (FIG / "flight_counts.svg").write_text(svg(w, h, body), encoding="utf-8")
 
 
 def onboarding_figure(nums: dict) -> None:
@@ -228,24 +583,51 @@ def test_farm_figure(nums: dict) -> None:
         return
     d = json.loads(path.read_text(encoding="utf-8"))
     t = d["targets"]
-    rows = [
-        ("S1 centre-matched recall", "Cattle found"),
-        ("S1 centre-matched precision", "Marks correct"),
-        ("S1 centre AP", "Detection score"),
-        ("S2 90% range coverage", "Count range held"),
-        ("S7 herds found", "Herds found"),
-        ("S7 herds found as a group", "Herds grouped"),
-    ]
-    result = [t[k]["result"] for k, _ in rows]
-    target = [
-        min(t[k]["target"]) if isinstance(t[k]["target"], list) else t[k]["target"] for k, _ in rows
-    ]
     s2 = d["s1_s2"]
     nums["test_photos"] = d["n_photos"]
     nums["test_animals"] = d["n_animals"]
     nums["test_found"] = round(t["S1 centre-matched recall"]["result"], 3)
     nums["test_correct"] = round(t["S1 centre-matched precision"]["result"], 3)
+    for key, src, name in (
+        ("test_centre_ap", s2["centre_ap"], "ap_mean_ci95"),
+        ("test_count_mae_per_photo", s2["counts"], "mae_ci95"),
+        ("test_range_90_coverage", s2["intervals"]["0.90"], "coverage_ci95"),
+        ("test_herds_found", d["s7"], "herd_recall_found_ci95"),
+        ("test_herds_grouped", d["s7"], "herd_recall_grouped_ci95"),
+    ):
+        nums[f"{key}_ci95"] = [round(v, 3) for v in src[name]]
+    nums["test_range_90_coverage_20plus"] = round(
+        t["S2 90% range coverage, 20+ animals"]["result"], 3
+    )
     nums["test_centre_ap"] = round(t["S1 centre AP"]["result"], 3)
+    # the same predictions under the usual box-overlap rule (IoU >= 0.5), for comparison (D-3)
+    cm, n = s2["centre_matched"], d["n_animals"]
+    r3 = lambda v: [round(x, 3) for x in v]  # noqa: E731
+    nums["test_found_ci95"] = r3(cm["recall_ci95"])
+    nums["test_correct_ci95"] = r3(cm["precision_ci95"])
+    nums["test_found_n"] = round(cm["recall"] * n)
+    nums["test_marks_n"] = round(cm["recall"] * n / cm["precision"])
+    nums["test_iou_found"] = round(s2["recall"], 3)
+    nums["test_iou_found_ci95"] = r3(s2["recall_ci95"])
+    nums["test_iou_correct"] = round(s2["precision"], 3)
+    nums["test_iou_correct_ci95"] = r3(s2["precision_ci95"])
+    nums["test_iou_found_n"] = round(s2["recall"] * n)
+    nums["test_iou_more_found_n"] = nums["test_iou_found_n"] - nums["test_found_n"]
+    nums["test_f1_centre"] = round(
+        2 * cm["recall"] * cm["precision"] / (cm["recall"] + cm["precision"]), 2
+    )
+    nums["test_f1_iou"] = round(
+        2 * s2["recall"] * s2["precision"] / (s2["recall"] + s2["precision"]), 2
+    )
+    nums["test_ap50"] = round(s2["upright_ap"]["ap50"], 3)
+    nums["test_ap50_ci95"] = r3(s2["upright_ap"]["ap50_ci95"])
+    kf = json.loads((RES / "data" / "kappa_fit.json").read_text(encoding="utf-8"))
+    sim = float(load_config("evaluation").require("centre_match_similarity"))
+    # centre rule cut, as a share of the animal's short side: kappa * sqrt(-2 ln(similarity))
+    nums["centre_rule_cut"] = round(kf["kappa"] * (-2 * np.log(sim)) ** 0.5, 3)
+    nums["relabel_offset_median"] = round(kf["normalised_distance_median"], 3)
+    nums["relabel_offset_p90"] = round(kf["normalised_distance_p90"], 3)
+    nums["relabel_cows"] = kf["n_answers"]
     nums["test_count_mae_per_photo"] = round(s2["counts"]["mae"], 2)
     nums["test_mean_animals_per_photo"] = round(d["n_animals"] / d["n_photos"], 1)
     nums["test_count_mean_signed_error"] = round(s2["counts"]["mean_signed_error"], 2)
@@ -266,38 +648,136 @@ def test_farm_figure(nums: dict) -> None:
         fl = json.loads(fpath.read_text(encoding="utf-8"))
         nums["test_found_crowded"] = round(fl["by_crowding"]["crowded"]["found"], 3)
         nums["test_found_apart"] = round(fl["by_crowding"]["apart"]["found"], 3)
-        nums["test_false_marks_next_to_animal"] = round(fl["false_marks"]["near_share"], 3)
-        sizes = fl["by_length_px"]
-        bars(
-            "Which cattle the final detector missed on the test farm",
-            "Share of cattle found. Crowded = another animal within one body length. "
-            "Public data, scored once.",
-            ["Crowded", "Standing apart", "Small", "Medium", "Large"],
-            {
-                "Share found": [
-                    fl["by_crowding"]["crowded"]["found"],
-                    fl["by_crowding"]["apart"]["found"],
-                    sizes["small"]["found"],
-                    sizes["middle"]["found"],
-                    sizes["large"]["found"],
-                ]
-            },
-            [BLUE],
-            1.0,
-            lambda v: f"{v:.0%}",
-            "test_farm_misses.svg",
+    rules_figure(nums)
+    misses_figure(nums)
+
+
+def rules_figure(nums: dict) -> None:
+    """Recall and precision on the test farm under both matching rules, with 95% ranges."""
+    w, h, left, top, pw = 720, 260, 110, 88, 570
+
+    def x(v: float) -> float:
+        return left + pw * v
+
+    body = [
+        text(20, 28, "Same marks, two matching rules", 17, weight="bold"),
+        text(
+            20,
+            48,
+            "Held-back test farm, scored once. Lines are 95% ranges (only three flight days). "
+            "Public data.",
+            12,
+            MUTED,
+        ),
+    ]
+    for i in range(6):
+        v = i / 5
+        body.append(
+            f"<line x1='{x(v):.1f}' x2='{x(v):.1f}' y1='{top}' y2='{top + 120}' stroke='{GRID}'/>"
         )
-    bars(
-        "Held-back test farm, scored once",
-        f"{d['n_photos']} photos, {d['n_animals']:,} cattle, never used in training or tuning. "
-        "Public data, not a field result.",
-        [label for _, label in rows],
-        {"Result": result, "Target": target},
-        [BLUE, MUTED],
-        1.0,
-        lambda v: f"{v:.0%}",
-        "test_farm.svg",
+        body.append(text(x(v), top + 136, f"{v:.0%}", 11, MUTED, "middle"))
+    for gi, (label, centre, iou) in enumerate(
+        (
+            ("Recall", "test_found", "test_iou_found"),
+            ("Precision", "test_correct", "test_iou_correct"),
+        )
+    ):
+        y0 = top + 10 + gi * 58
+        body.append(text(left - 12, y0 + 26, label, 13, INK, "end"))
+        for si, (key, col) in enumerate(((centre, ORANGE), (iou, BLUE))):
+            y, v, (lo, hi) = y0 + si * 22, nums[key], nums[f"{key}_ci95"]
+            body.append(
+                f"<rect x='{left}' y='{y}' width='{pw * v:.1f}' height='18' fill='{col}' rx='2'/>"
+            )
+            body.append(
+                f"<line x1='{x(lo):.1f}' x2='{x(hi):.1f}' y1='{y + 9}' y2='{y + 9}' "
+                f"stroke='{INK}' stroke-width='1.5'/>"
+            )
+            for e in (lo, hi):
+                body.append(
+                    f"<line x1='{x(e):.1f}' x2='{x(e):.1f}' y1='{y + 5}' y2='{y + 13}' "
+                    f"stroke='{INK}' stroke-width='1.5'/>"
+                )
+            body.append(text(left + 8, y + 13.5, f"{v:.0%}", 12, "white", weight="bold"))
+    body.append(
+        f"<line x1='{x(0.8):.1f}' x2='{x(0.8):.1f}' y1='{top - 4}' y2='{top + 120}' "
+        f"stroke='{RED}' stroke-dasharray='6 4' stroke-width='1.5'/>"
     )
+    body.append(text(x(0.8), top - 10, "80% target (centre rule)", 11, RED, "middle"))
+    for lx, name, col in ((left, "Centre rule", ORANGE), (left + 130, "IoU 0.5", BLUE)):
+        body.append(f"<rect x='{lx}' y='{h - 24}' width='12' height='12' fill='{col}' rx='2'/>")
+        body.append(text(lx + 18, h - 14, name, 12))
+    (FIG / "test_farm_rules.svg").write_text(svg(w, h, body), encoding="utf-8")
+
+
+def misses_figure(nums: dict) -> None:
+    """Post-test analysis (D-60): found, found with the centre off, and missed, by ground."""
+    path = RES / "phase7" / "test_farm_failures_iou.json"
+    if not path.exists():
+        print("no test_farm_failures_iou.json; misses figure skipped")
+        return
+    d = json.loads(path.read_text(encoding="utf-8"))
+    g, wm, cw = d["by_ground"], d["wrong_marks"], d["centre_rule_wrong_marks"]
+    nums["post_iou_found_grass"] = round(g["green"]["found_iou"], 3)
+    nums["post_iou_found_off_grass"] = round(g["bare"]["found_iou"], 3)
+    nums["post_iou_found_crowded"] = round(d["by_crowding"]["crowded"]["found_iou"], 3)
+    nums["post_iou_found_apart"] = round(d["by_crowding"]["apart"]["found_iou"], 3)
+    nums["post_iou_wrong_marks"] = wm["total"]
+    nums["post_iou_wrong_marks_away"] = wm["further_away"]
+    nums["post_centre_near_marks"] = cw["within_a_body_length"]
+    nums["post_centre_near_marks_iou_match"] = cw["of_those_an_iou_match"]
+    nums["post_cv_jalogny_off_grass_found"] = round(
+        g["cross_validation_farms"]["Jalogny"]["bare"]["found_iou"], 3
+    )
+    rows = [
+        ("On grass, apart", "green_apart"),
+        ("On grass, crowded", "green_crowded"),
+        ("Off grass, apart", "bare_apart"),
+        ("Off grass, crowded", "bare_crowded"),
+    ]
+    w, h, left, top, pw = 720, 320, 160, 76, 540
+    body = [
+        text(20, 28, "Where the detector misses cattle on the test farm", 17, weight="bold"),
+        text(
+            20,
+            48,
+            "Off grass = mud, straw or yard. Crowded = another animal within one body length. "
+            "Post-test analysis, public data.",
+            12,
+            MUTED,
+        ),
+    ]
+    for ri, (label, key) in enumerate(rows):
+        y = top + ri * 48 + (12 if ri > 1 else 0)
+        o, n = g[key]["outcomes"], g[key]["animals"]
+        body.append(text(left - 12, y + 14, label, 13, INK, "end"))
+        body.append(text(left - 12, y + 29, f"{n} cattle", 11, MUTED, "end"))
+        x0 = float(left)
+        for k, col in (
+            (o["found"], GREEN),
+            (o["found_centre_off"], BLUE),
+            (o["below_cutoff"] + o["not_found"], ORANGE),
+        ):
+            bw = pw * k / n
+            body.append(
+                f"<rect x='{x0:.1f}' y='{y}' width='{max(bw - 2, 0):.1f}' height='32' "
+                f"fill='{col}'/>"
+            )
+            if bw > 32:
+                body.append(
+                    text(x0 + bw / 2, y + 21, f"{k / n:.0%}", 12, "white", "middle", "bold")
+                )
+            x0 += bw
+    lx = left
+    for name, col in (
+        ("Found", GREEN),
+        ("Found, centre off (IoU only)", BLUE),
+        ("Missed", ORANGE),
+    ):
+        body.append(f"<rect x='{lx}' y='{h - 26}' width='12' height='12' fill='{col}'/>")
+        body.append(text(lx + 18, h - 16, name, 12))
+        lx += 46 + int(6.6 * len(name))
+    (FIG / "test_farm_misses.svg").write_text(svg(w, h, body), encoding="utf-8")
 
 
 def s4_test_numbers(nums: dict) -> None:
@@ -313,6 +793,12 @@ def s4_test_numbers(nums: dict) -> None:
         r = runs[(model, "recount@0.9")]
         nums[f"s4_test_{tag}_false_alarms_per_100"] = round(r["false_alarms_per_100_surveys"], 2)
         nums[f"s4_test_{tag}_caught_5plus"] = round(r["k5_caught_share"], 3)
+        if tag == "final":
+            for key, src in (
+                ("false_alarms_per_100", "false_alarms_per_100_surveys"),
+                ("caught_5plus", "k5_caught_share"),
+            ):
+                nums[f"s4_test_final_{key}_ci95"] = [round(v, 3) for v in r[f"{src}_ci95"]]
     h = runs[("final_rho0.0", "history@0.95")]
     nums["s4_test_final_history95_false_alarms_per_100"] = round(
         h["false_alarms_per_100_surveys"], 2
@@ -552,83 +1038,260 @@ def scorecard(nums: dict) -> str:
     s6 = RES / "phase6" / "s6_usability.json"
     s6_res = json.loads(s6.read_text(encoding="utf-8")) if s6.exists() else None
     lo, hi = spec["s2_interval_90_coverage_range"]
-    rows = [
+    n = nums
+    c = lambda key: n.get(f"{key}_ci95")  # noqa: E731
+    share = (1.0, pct)
+    flights = "20 development flights"
+    # target: (name, where, [(check, value, 95% range, lowest pass, highest pass, (axis, format))])
+    # value None: not tested or not measured; a string: text result that counts as met
+    targets: list[tuple[str, str, list[tuple]]] = [
         (
-            "S1 Find cattle in a photo",
-            "held-back farm",
-            f"at least {pct(spec['s1_centre_matched_recall_min'])} found and "
-            f"{pct(spec['s1_centre_matched_precision_min'])} of marks correct",
-            f"{pct(nums['test_found'])} found, {pct(nums['test_correct'])} of marks correct",
-            nums["test_found"] >= spec["s1_centre_matched_recall_min"]
-            and nums["test_correct"] >= spec["s1_centre_matched_precision_min"],
+            "Find cattle in a photo",
+            "held-back farm, scored once",
+            [
+                (
+                    "Recall",
+                    n["test_found"],
+                    c("test_found"),
+                    spec["s1_centre_matched_recall_min"],
+                    None,
+                    share,
+                ),
+                (
+                    "Precision",
+                    n["test_correct"],
+                    c("test_correct"),
+                    spec["s1_centre_matched_precision_min"],
+                    None,
+                    share,
+                ),
+                (
+                    "Centre AP",
+                    n["test_centre_ap"],
+                    c("test_centre_ap"),
+                    spec["s1_centre_ap_min"],
+                    None,
+                    (1.0, lambda v: f"{v:.2f}"),
+                ),
+            ],
         ),
         (
-            "S2 Count each photo, with a range",
-            "held-back farm",
-            f"off by at most {spec['s2_count_mae_max']:g} animals per photo; 90% range holds "
-            f"the true count on {pct(lo)} to {pct(hi)} of photos",
-            f"off by {nums['test_count_mae_per_photo']:.1f} (photos of about "
-            f"{nums['test_mean_animals_per_photo']:.0f}); "
-            f"holds {pct(nums['test_range_90_coverage'])}",
-            nums["test_count_mae_per_photo"] <= spec["s2_count_mae_max"]
-            and lo <= nums["test_range_90_coverage"] <= hi,
+            "Count each photo, with a range",
+            "held-back farm, scored once",
+            [
+                (
+                    "Count error (animals)",
+                    n["test_count_mae_per_photo"],
+                    c("test_count_mae_per_photo"),
+                    None,
+                    spec["s2_count_mae_max"],
+                    (7.0, lambda v: f"{v:.2g}"),
+                ),
+                (
+                    "90% range coverage",
+                    n["test_range_90_coverage"],
+                    c("test_range_90_coverage"),
+                    lo,
+                    hi,
+                    share,
+                ),
+                (
+                    "Coverage, 20+ cattle",
+                    n["test_range_90_coverage_20plus"],
+                    None,
+                    spec["s2_interval_90_coverage_20plus_min"],
+                    None,
+                    share,
+                ),
+            ],
         ),
         (
-            "S3 Count a whole flight",
-            "20 hand-checked flights",
-            f"off by at most {pct(spec['s3_flight_error_max'])} on average",
-            f"off by {pct(nums['flight_count_error_final_method'])}",
-            nums["flight_count_error_final_method"] <= spec["s3_flight_error_max"],
+            "Count a whole flight",
+            f"{flights}, out of fold",
+            [
+                (
+                    "Count error",
+                    n["flight_count_error_final_method"],
+                    c("flight_count_error_final_method"),
+                    None,
+                    spec["s3_flight_error_max"],
+                    (0.5, pct),
+                ),
+            ],
         ),
         (
-            "S4 Alert when animals are missing",
+            "Alert when animals are missing",
             "4,000 held-back simulated farms",
-            f"at most {s4['false_alarms_per_100_surveys_max']:g} false alarms per 100 checks; "
-            "at least "
-            f"{pct(s4['losses_of_5_plus_caught_within_3_surveys_min'])} of losses of 5+ caught",
-            f"{nums['s4_test_final_false_alarms_per_100']:.1f} false alarms; "
-            f"{pct(nums['s4_test_final_caught_5plus'])} caught",
-            nums["s4_test_final_false_alarms_per_100"] <= s4["false_alarms_per_100_surveys_max"]
-            and nums["s4_test_final_caught_5plus"]
-            >= s4["losses_of_5_plus_caught_within_3_surveys_min"],
+            [
+                (
+                    "False alarms per 100",
+                    n["s4_test_final_false_alarms_per_100"],
+                    c("s4_test_final_false_alarms_per_100"),
+                    None,
+                    s4["false_alarms_per_100_surveys_max"],
+                    (3.0, lambda v: f"{v:.1f}"),
+                ),
+                (
+                    "Losses of 5+ caught",
+                    n["s4_test_final_caught_5plus"],
+                    c("s4_test_final_caught_5plus"),
+                    s4["losses_of_5_plus_caught_within_3_surveys_min"],
+                    None,
+                    share,
+                ),
+            ],
         ),
         (
-            "S5 Fly a full mission",
-            "simulation, automated checks",
-            "survey, count and dashboard run end to end in an automated test",
-            f"passes in GitHub Actions; {nums['s5_nightly_passed']} of "
-            f"{nums['s5_nightly_flown']} overnight missions passed",
-            True,
+            "Fly a full mission",
+            "simulation, automated test",
+            [
+                (
+                    "Runs end to end",
+                    f"passes in CI; {n['s5_nightly_passed']} of {n['s5_nightly_flown']} "
+                    "overnight runs passed",
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+            ],
         ),
         (
-            "S6 Farmers can use the dashboard",
+            "Farmers can use the dashboard",
             f"{spec['s6_min_testers']} non-technical testers",
-            "each tester spots the urgent camp in 10 s and acts on an alert alone",
-            s6_res["summary"] if s6_res else "not tested yet",
-            None if not s6_res else s6_res["passed"] == s6_res["testers"],
+            [
+                (
+                    "Testers who pass",
+                    s6_res["summary"] if s6_res and s6_res["passed"] == s6_res["testers"] else None,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+            ],
         ),
         (
-            "S7 Spot herds during the flight",
-            "held-back farm",
-            f"at least {pct(spec['s7_herd_recall_found_min'])} of herds found, "
-            f"{pct(spec['s7_herd_recall_grouped_min'])} kept as one group",
-            f"{pct(nums['test_herds_found'])} found, {pct(nums['test_herds_grouped'])} kept as one "
-            "group; speed on the drone not measured",
-            nums["test_herds_found"] >= spec["s7_herd_recall_found_min"]
-            and nums["test_herds_grouped"] >= spec["s7_herd_recall_grouped_min"],
+            "Spot herds during the flight",
+            "held-back farm, scored once",
+            [
+                (
+                    "Herds found",
+                    n["test_herds_found"],
+                    c("test_herds_found"),
+                    spec["s7_herd_recall_found_min"],
+                    None,
+                    share,
+                ),
+                (
+                    "Kept as one group",
+                    n["test_herds_grouped"],
+                    c("test_herds_grouped"),
+                    spec["s7_herd_recall_grouped_min"],
+                    None,
+                    share,
+                ),
+                (
+                    "False alarms per photo",
+                    n["test_false_herd_alarms_per_photo"],
+                    None,
+                    None,
+                    spec["s7_false_herd_alarms_per_image_max"],
+                    (0.2, lambda v: f"{v:.2g}"),
+                ),
+                ("Speed on the drone", None, None, None, None, None),
+            ],
         ),
     ]
-    mark = {True: "Met", False: "Not met", None: "Not yet tested"}
-    lines = [
-        "| Target | Measured on | Target value | Result | |",
-        "|---|---|---|---|---|",
-    ]
-    for name, where, target, result, met in rows:
-        lines.append(f"| {name} | {where} | {target} | {result} | {mark[met]} |")
-    met = sum(r[4] is True for r in rows)
-    nums["scorecard_met"] = met
-    nums["scorecard_total"] = len(rows)
+
+    def met(chk: tuple) -> bool | None:
+        _, v, _, a, b, _ = chk
+        if v is None or isinstance(v, str):
+            return None if v is None else True
+        return (a is None or v >= a) and (b is None or v <= b)
+
+    scorecard_figure(targets, met)
+    lines = ["| Target | Measured on | Checks met | |", "|---|---|---|---|"]
+    all_checks: list[bool | None] = []
+    n_met = 0
+    for name, where, checks in targets:
+        res = [met(k) for k in checks]
+        all_checks += res
+        untested = res.count(None)
+        done = all(k is True for k in res)
+        n_met += done
+        status = "Met" if done else "Not yet tested" if untested == len(res) else "Not met"
+        score = "-" if untested == len(res) else f"{res.count(True)} of {len(res)}"
+        note = f" ({untested} not measured)" if 0 < untested < len(res) else ""
+        lines.append(f"| {name} | {where} | {score}{note} | {status} |")
+    nums["scorecard_met"], nums["scorecard_total"] = n_met, len(targets)
+    nums["checks_met"], nums["checks_total"] = all_checks.count(True), len(all_checks)
+    nums["checks_missed"], nums["checks_untested"] = all_checks.count(False), all_checks.count(None)
     return "\n".join(lines)
+
+
+def scorecard_figure(targets: list, met: Callable) -> None:
+    """Every check: the result with its 95% range against the pass zone."""
+    w, left, pw, row, head = 860, 250, 380, 26, 30
+    body = [
+        text(20, 28, "Every target, check by check", 17, weight="bold"),
+        text(
+            20,
+            48,
+            "Green band: passes. Dot: result. Line: 95% range. Each bar starts at 0. "
+            "Public data or simulation, not field results.",
+            12,
+            MUTED,
+        ),
+    ]
+    y = 70.0
+    for name, where, checks in targets:
+        body.append(text(20, y + 16, name, 13, INK, weight="bold"))
+        body.append(text(left, y + 16, where, 12, MUTED))
+        y += head - 4
+        for chk in checks:
+            label, v, ci, a, b, axis = chk
+            ok, mid = met(chk), y + row / 2 - 2
+            body.append(text(left - 14, mid + 4, label, 12, INK, "end"))
+            if axis is not None:
+                top_, fmt = axis
+
+                def x(q: float, top_: float = top_) -> float:
+                    return left + pw * min(q, top_) / top_
+
+                x0, x1 = x(a or 0.0), x(top_ if b is None else b)
+                body.append(
+                    f"<rect x='{left}' y='{mid - 7:.1f}' width='{pw}' height='14' fill='#eef1f4'/>"
+                )
+                body.append(
+                    f"<rect x='{x0:.1f}' y='{mid - 7:.1f}' width='{max(x1 - x0, 2):.1f}' "
+                    "height='14' fill='#b9dcc4'/>"
+                )
+                col = GREEN if ok else ORANGE
+                if ci:
+                    body.append(
+                        f"<path d='M{x(ci[0]):.1f} {mid:.1f}H{x(ci[1]):.1f}' stroke='{INK}' "
+                        "stroke-width='1.5'/>"
+                    )
+                body.append(
+                    f"<circle cx='{x(v):.1f}' cy='{mid:.1f}' r='6' fill='{col}' "
+                    "stroke='white' stroke-width='1.5'/>"
+                )
+                goal = (
+                    f"{fmt(a)} to {fmt(b)}"
+                    if a is not None and b is not None
+                    else f"at least {fmt(a)}"
+                    if a is not None
+                    else f"at most {fmt(b)}"
+                )
+                body.append(text(left + pw + 14, mid + 4, fmt(v), 12, INK, weight="bold"))
+                body.append(text(left + pw + 60, mid + 4, f"target {goal}", 12, MUTED))
+            else:
+                body.append(text(left, mid + 4, v or "not measured yet", 12, INK if v else MUTED))
+            mark = {True: ("Met", GREEN), False: ("Missed", "#b3641a"), None: ("-", MUTED)}[ok]
+            body.append(text(w - 20, mid + 4, mark[0], 12, mark[1], "end", "bold"))
+            y += row
+        y += 4
+    (FIG / "scorecard.svg").write_text(svg(w, int(y + 14), body), encoding="utf-8")
 
 
 def write_scorecard(readme: Path, table: str) -> None:
@@ -646,13 +1309,22 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--storage", type=Path, default=Path(os.environ.get("HERDSIGHT_STORAGE", ".")))
     ap.add_argument(
-        "--readme", type=Path, default=REPO_ROOT / "README.md", help="page that gets the scorecard"
+        "--readme",
+        type=Path,
+        default=REPO_ROOT / "docs" / "results.md",
+        help="page that gets the scorecard table",
     )
     args = ap.parse_args(argv)
     FIG.mkdir(parents=True, exist_ok=True)
     nums: dict = {"note": "Public-data and simulation results; none is a field result."}
     detector_figure(nums)
+    empty_photo_figure(nums)
+    photo_mix_figure(nums)
     count_figure(nums)
+    model_figure(nums)
+    speed_figure(nums)
+    derval_figure(nums)
+    annotation_numbers(nums)
     onboarding_figure(nums)
     test_farm_figure(nums)
     s4_test_numbers(nums)

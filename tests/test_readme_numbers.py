@@ -14,4 +14,4 @@ spec.loader.exec_module(check)
 
 
 def test_readme_numbers_trace_to_results() -> None:
-    assert check.main([str(REPO_ROOT / "README.md")]) == 0
+    assert check.main([]) == 0

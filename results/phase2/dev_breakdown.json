@@ -1,0 +1,418 @@
+{
+ "note": "Development results from stored predictions; public data, not field results.",
+ "photos_by_cattle": {
+  "development": {
+   "0": 1019,
+   "1-4": 80,
+   "5-19": 187,
+   "20+": 37
+  },
+  "test": {
+   "0": 0,
+   "1-4": 7,
+   "5-19": 43,
+   "20+": 12
+  }
+ },
+ "cross_validation": {
+  "found": {
+   "Derval": {
+    "centre": 0.1462,
+    "iou": 0.3349,
+    "animals": 212
+   },
+   "all": {
+    "centre": 0.7285,
+    "iou": 0.8635,
+    "animals": 3392
+   },
+   "other farms": {
+    "centre": 0.7673,
+    "iou": 0.8987,
+    "animals": 3180
+   }
+  },
+  "count_mae": {
+   "all_photos": 0.5714,
+   "photos_with_cattle": 1.6184,
+   "0": 0.2591,
+   "1-4": 0.675,
+   "5-19": 1.6043,
+   "20+": 3.7297
+  },
+  "empty_photos": {
+   "photos": 1019,
+   "photos_with_marks": 125,
+   "marks": 264,
+   "marks_per_photo": 0.2591,
+   "flights": 20,
+   "marks_per_flight_median": 3.5,
+   "marks_per_flight_max": 80,
+   "flights_with_none": 6,
+   "by_flight": {
+    "Derval/DJI_202308091442_012": {
+     "empty_photos": 55,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Derval/DJI_202308091507_014": {
+     "empty_photos": 28,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Jalogny/DJI_202306231103_031": {
+     "empty_photos": 35,
+     "photos_with_marks": 6,
+     "marks": 8
+    },
+    "Jalogny/DJI_202306271323_032": {
+     "empty_photos": 102,
+     "photos_with_marks": 24,
+     "marks": 32
+    },
+    "Jalogny/DJI_202307260838_039": {
+     "empty_photos": 31,
+     "photos_with_marks": 3,
+     "marks": 4
+    },
+    "Jalogny/DJI_202308031317_042": {
+     "empty_photos": 22,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Jalogny/DJI_202309151045_055": {
+     "empty_photos": 38,
+     "photos_with_marks": 3,
+     "marks": 3
+    },
+    "Jalogny/DJI_202309151045_056": {
+     "empty_photos": 39,
+     "photos_with_marks": 3,
+     "marks": 3
+    },
+    "Jalogny/DJI_202309261339_058": {
+     "empty_photos": 39,
+     "photos_with_marks": 7,
+     "marks": 51
+    },
+    "Jalogny/DJI_202309261339_059": {
+     "empty_photos": 43,
+     "photos_with_marks": 9,
+     "marks": 13
+    },
+    "Mauron/DJI_202306051814_022": {
+     "empty_photos": 9,
+     "photos_with_marks": 1,
+     "marks": 1
+    },
+    "Mauron/DJI_202306051839_025": {
+     "empty_photos": 20,
+     "photos_with_marks": 1,
+     "marks": 1
+    },
+    "Mauron/DJI_202306071624_028": {
+     "empty_photos": 379,
+     "photos_with_marks": 5,
+     "marks": 5
+    },
+    "Mauron/DJI_202306071703_029": {
+     "empty_photos": 1,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202306071745_034": {
+     "empty_photos": 1,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202306071745_035": {
+     "empty_photos": 9,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202311071416_061": {
+     "empty_photos": 34,
+     "photos_with_marks": 6,
+     "marks": 11
+    },
+    "Mauron/DJI_202311071416_062": {
+     "empty_photos": 31,
+     "photos_with_marks": 3,
+     "marks": 5
+    },
+    "Mauron/DJI_202311071541_064": {
+     "empty_photos": 27,
+     "photos_with_marks": 17,
+     "marks": 47
+    },
+    "Mauron/DJI_202311071541_065": {
+     "empty_photos": 76,
+     "photos_with_marks": 37,
+     "marks": 80
+    }
+   }
+  }
+ },
+ "leave_one_farm_out": {
+  "found": {
+   "Derval": {
+    "centre": 0.2075,
+    "iou": 0.3726,
+    "animals": 212
+   },
+   "all": {
+    "centre": 0.5531,
+    "iou": 0.6928,
+    "animals": 3392
+   },
+   "other farms": {
+    "centre": 0.5761,
+    "iou": 0.7142,
+    "animals": 3180
+   }
+  },
+  "count_mae": {
+   "all_photos": 1.0975,
+   "photos_with_cattle": 3.2237,
+   "0": 0.4632,
+   "1-4": 0.875,
+   "5-19": 3.2727,
+   "20+": 8.0541
+  },
+  "empty_photos": {
+   "photos": 1019,
+   "photos_with_marks": 239,
+   "marks": 472,
+   "marks_per_photo": 0.4632,
+   "flights": 20,
+   "marks_per_flight_median": 5.5,
+   "marks_per_flight_max": 88,
+   "flights_with_none": 8,
+   "by_flight": {
+    "Derval/DJI_202308091442_012": {
+     "empty_photos": 55,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Derval/DJI_202308091507_014": {
+     "empty_photos": 28,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Jalogny/DJI_202306231103_031": {
+     "empty_photos": 35,
+     "photos_with_marks": 13,
+     "marks": 23
+    },
+    "Jalogny/DJI_202306271323_032": {
+     "empty_photos": 102,
+     "photos_with_marks": 53,
+     "marks": 86
+    },
+    "Jalogny/DJI_202307260838_039": {
+     "empty_photos": 31,
+     "photos_with_marks": 4,
+     "marks": 4
+    },
+    "Jalogny/DJI_202308031317_042": {
+     "empty_photos": 22,
+     "photos_with_marks": 4,
+     "marks": 5
+    },
+    "Jalogny/DJI_202309151045_055": {
+     "empty_photos": 38,
+     "photos_with_marks": 24,
+     "marks": 38
+    },
+    "Jalogny/DJI_202309151045_056": {
+     "empty_photos": 39,
+     "photos_with_marks": 27,
+     "marks": 54
+    },
+    "Jalogny/DJI_202309261339_058": {
+     "empty_photos": 39,
+     "photos_with_marks": 29,
+     "marks": 88
+    },
+    "Jalogny/DJI_202309261339_059": {
+     "empty_photos": 43,
+     "photos_with_marks": 28,
+     "marks": 54
+    },
+    "Mauron/DJI_202306051814_022": {
+     "empty_photos": 9,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202306051839_025": {
+     "empty_photos": 20,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202306071624_028": {
+     "empty_photos": 379,
+     "photos_with_marks": 8,
+     "marks": 11
+    },
+    "Mauron/DJI_202306071703_029": {
+     "empty_photos": 1,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202306071745_034": {
+     "empty_photos": 1,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202306071745_035": {
+     "empty_photos": 9,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202311071416_061": {
+     "empty_photos": 34,
+     "photos_with_marks": 4,
+     "marks": 6
+    },
+    "Mauron/DJI_202311071416_062": {
+     "empty_photos": 31,
+     "photos_with_marks": 0,
+     "marks": 0
+    },
+    "Mauron/DJI_202311071541_064": {
+     "empty_photos": 27,
+     "photos_with_marks": 14,
+     "marks": 40
+    },
+    "Mauron/DJI_202311071541_065": {
+     "empty_photos": 76,
+     "photos_with_marks": 31,
+     "marks": 63
+    }
+   }
+  }
+ },
+ "flight_count_error": {
+  "flights": 20,
+  "resamples": 5000,
+  "methods": {
+   "naive": {
+    "mean": 2.4795,
+    "ci95": [
+     1.0326,
+     4.1343
+    ]
+   },
+   "geotag": {
+    "mean": 0.4034,
+    "ci95": [
+     0.2162,
+     0.6722
+    ]
+   },
+   "registration": {
+    "mean": 0.2673,
+    "ci95": [
+     0.1672,
+     0.3828
+    ]
+   },
+   "final": {
+    "mean": 0.251,
+    "ci95": [
+     0.1483,
+     0.3677
+    ]
+   }
+  },
+  "final_minus_registration": {
+   "mean": -0.0162,
+   "ci95": [
+    -0.0734,
+    0.046
+   ]
+  },
+  "per_flight": {
+   "Derval/DJI_202308091442_012": {
+    "truth": 27,
+    "counted": 17
+   },
+   "Derval/DJI_202308091507_014": {
+    "truth": 31,
+    "counted": 11
+   },
+   "Jalogny/DJI_202306231103_031": {
+    "truth": 59,
+    "counted": 57
+   },
+   "Jalogny/DJI_202306271323_032": {
+    "truth": 65,
+    "counted": 74
+   },
+   "Jalogny/DJI_202307260838_039": {
+    "truth": 98,
+    "counted": 107
+   },
+   "Jalogny/DJI_202308031317_042": {
+    "truth": 120,
+    "counted": 128
+   },
+   "Jalogny/DJI_202309151045_055": {
+    "truth": 158,
+    "counted": 170
+   },
+   "Jalogny/DJI_202309151045_056": {
+    "truth": 168,
+    "counted": 171
+   },
+   "Jalogny/DJI_202309261339_058": {
+    "truth": 126,
+    "counted": 129
+   },
+   "Jalogny/DJI_202309261339_059": {
+    "truth": 135,
+    "counted": 139
+   },
+   "Mauron/DJI_202306051814_022": {
+    "truth": 53,
+    "counted": 46
+   },
+   "Mauron/DJI_202306051839_025": {
+    "truth": 68,
+    "counted": 58
+   },
+   "Mauron/DJI_202306071624_028": {
+    "truth": 35,
+    "counted": 24
+   },
+   "Mauron/DJI_202306071703_029": {
+    "truth": 23,
+    "counted": 8
+   },
+   "Mauron/DJI_202306071745_034": {
+    "truth": 46,
+    "counted": 45
+   },
+   "Mauron/DJI_202306071745_035": {
+    "truth": 86,
+    "counted": 86
+   },
+   "Mauron/DJI_202311071416_061": {
+    "truth": 30,
+    "counted": 20
+   },
+   "Mauron/DJI_202311071416_062": {
+    "truth": 12,
+    "counted": 22
+   },
+   "Mauron/DJI_202311071541_064": {
+    "truth": 30,
+    "counted": 14
+   },
+   "Mauron/DJI_202311071541_065": {
+    "truth": 25,
+    "counted": 39
+   }
+  }
+ }
+}

@@ -5,12 +5,16 @@ Usage: python scripts/make_readme_photos.py
 Draws on ICAERUS photos (CC BY 4.0, Institut de l'Elevage) and writes JPEGs to docs/figures/:
 * photo_farm.jpg            the whole of one held-back test-farm photo, as the drone saw it;
 * photo_detections.jpg      the densest part of the same photo with the final detector's marks from the
-                            single Phase 7 run: green = a cow it found, orange ring = a cow it missed,
-                            red = a mark where there was no cow;
-* photo_crowded.jpg         a close-up of the test-farm photo where the detector did worst, a tight
-                            herd (section 3 of the README);
+                            single Phase 7 run (IoU matching, D-60): green = a cow it found, blue = a
+                            cow it found with the box centre outside the centre rule, orange ring =
+                            a cow it missed, red with a cross = a wrong mark;
+* photo_crowded.jpg         a close-up of the test-farm photo where the detector did worst by the
+                            centre rule, a tight herd (section 3 of the README);
+* photo_farmyard.jpg        the test-farm photo with the most missed cattle off grass;
+* photo_derval.jpg          the Derval photo with the most missed cattle (model trained without Derval);
+* photo_wrong_marks.jpg     every 11th of the wrong marks that lie away from any labelled cow;
 * photo_overlap.jpg         two overlapping photos from one hand-checked flight with the same
-                            animals joined by lines, as counting across photos does (section 4).
+                            animals joined by lines: the hand-checked answer, not system output.
 Photos are chosen by fixed rules from the stored results (written below), never by hand. Nothing
 is re-run: the marks are the stored predictions of the one test run
 ($HERDSIGHT_STORAGE/runs/phase7/home_base.jsonl) at the threshold recorded with it. Writes the
@@ -32,13 +36,15 @@ from herdsight.utils.config import REPO_ROOT, load_config
 from herdsight.utils.paths import storage_path
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+from phase7_failures_iou import GREEN_MIN, green_share, match_pairs  # noqa: E402
 from score_baseline import load_preds  # noqa: E402
 
 # ruff: noqa: E501
 
 FIG = REPO_ROOT / "docs" / "figures"
-GREEN, ORANGE, RED, WHITE, DARK = (
+GREEN, BLUE, ORANGE, RED, WHITE, DARK = (
     (90, 170, 60),
+    (230, 140, 40),
     (40, 140, 240),
     (50, 50, 220),
     (255, 255, 255),
@@ -59,11 +65,22 @@ def match(t: np.ndarray, b: np.ndarray, kappa: float, sim: float) -> tuple[np.nd
     return found, hit
 
 
-def draw(img: np.ndarray, t: np.ndarray, b: np.ndarray, found: np.ndarray, hit: np.ndarray) -> None:
+def draw(
+    img: np.ndarray,
+    t: np.ndarray,
+    b: np.ndarray,
+    found: np.ndarray,
+    hit: np.ndarray,
+    centre_hit: np.ndarray,
+) -> None:
     w = 4
-    for box, ok in zip(b, hit, strict=True):
+    for box, ok, c_ok in zip(b, hit, centre_hit, strict=True):
         x0, y0, x1, y1 = (int(v) for v in box)
-        cv2.rectangle(img, (x0, y0), (x1, y1), GREEN if ok else RED, w)
+        col = GREEN if ok and c_ok else BLUE if ok else RED
+        cv2.rectangle(img, (x0, y0), (x1, y1), col, w)
+        if not ok:  # a cross as well, so wrong marks do not rely on colour
+            cv2.line(img, (x0, y0), (x1, y1), RED, 2, cv2.LINE_AA)
+            cv2.line(img, (x0, y1), (x1, y0), RED, 2, cv2.LINE_AA)
     for box, ok in zip(t, found, strict=True):
         if not ok:
             cx, cy = int((box[0] + box[2]) / 2), int((box[1] + box[3]) / 2)
@@ -128,50 +145,157 @@ def save(img: np.ndarray, name: str, width: int = 1400) -> None:
     cv2.imwrite(str(FIG / name), img, [cv2.IMWRITE_JPEG_QUALITY, 82])
 
 
-def test_farm_photos(out: dict, kappa: float, sim: float) -> None:
+def test_farm_photos(out: dict, kappa: float, sim: float, iou_t: float) -> None:
     res = json.loads((REPO_ROOT / "results" / "phase7" / "test_farm.json").read_text())
     thr = float(res["calibration"]["home_base"]["threshold"])
     preds = load_preds(storage_path("runs", "phase7") / "home_base.jsonl")
-    rows = []
+    rows, yard = [], []
     for s, problem in iter_images(default_root(), with_metadata=False):
         k = f"{s.farm}/{s.flight}/{s.path.name}"
         if s.farm != res["test_farm"] or problem is not None or k not in preds:
             continue
         t = np.asarray(s.boxes_xyxy, float).reshape(-1, 4)
-        if len(t) < MIN_ANIMALS:
-            continue
         b, sc = preds[k]
         b = b[sc >= thr]
-        found, hit = match(t, b, kappa, sim)
-        f1 = 2 * found.sum() / max(len(t) + len(b), 1)
-        rows.append((f1, k, s.path, t, b, found, hit))
-    rows.sort(key=lambda r: r[0])
-    # rule: the best photo (highest F1 of found and correct shares) and the worst, both 20+ animals
-    for tag, (_f1, k, path, t, b, found, hit) in (("best", rows[-1]), ("worst", rows[0])):
+        c_found, c_hit = match(t, b, kappa, sim)
+        found, hit = np.zeros(len(t), bool), np.zeros(len(b), bool)
+        pairs = match_pairs(b, t, iou_t)
+        hit[pairs[:, 0]], found[pairs[:, 1]] = True, True
+        f1 = 2 * c_found.sum() / max(len(t) + len(b), 1)
+        rows.append((f1, k, s.path, t, b, found, hit, c_found, c_hit))
+        bare = green_share(cv2.imread(str(s.path)), t) < GREEN_MIN
+        yard.append((int((bare & ~found).sum()), rows[-1], bare))
+    big = sorted((r for r in rows if len(r[3]) >= MIN_ANIMALS), key=lambda r: r[0])
+    # rule: the best photo (highest centre-rule F1) and the worst, both 20+ animals, as first chosen;
+    # and the photo with the most cattle missed off grass
+    _, yard_row, yard_bare = max(yard, key=lambda y: y[0])
+    for tag, name, row in (
+        ("best", "photo_detections.jpg", big[-1]),
+        ("worst", "photo_crowded.jpg", big[0]),
+        ("farmyard", "photo_farmyard.jpg", yard_row),
+    ):
+        _f1, k, path, t, b, found, hit, c_found, c_hit = row
         img = cv2.imread(str(path))
         if tag == "best":
             save(img, "photo_farm.jpg")
-        draw(img, t, b, found, hit)
-        left, top, cw, ch = densest_window(img, box_centres(t))
+        draw(img, t, b, found, hit, c_hit)
+        tc = box_centres(t)
+        if tag == "farmyard":
+            cw, ch = 1000, 562
+            left, top, _, _ = densest_window(img, tc[yard_bare], cw, ch)
+            # centre the window on the animals in it
+            mid = tc[yard_bare & in_crop(tc, left, top, cw, ch)].mean(0)
+            left = int(np.clip(mid[0] - cw / 2, 0, img.shape[1] - cw))
+            top = int(np.clip(mid[1] - ch / 2, 0, img.shape[0] - ch))
+        else:
+            left, top, cw, ch = densest_window(img, tc)
         crop = img[top : top + ch, left : left + cw]
-        tin = in_crop(box_centres(t), left, top, cw, ch)
+        tin = in_crop(tc, left, top, cw, ch)
         bin_ = in_crop(box_centres(b), left, top, cw, ch) if len(b) else np.zeros(0, bool)
         n_true, n_found = int(tin.sum()), int(found[tin].sum())
+        n_off = int((found & ~c_found)[tin].sum())
         n_false = int((~hit[bin_]).sum())
-        note = f"In this close-up: {n_found} of {n_true} cattle found, {n_false} marks in the wrong place"
+        wrong = "1 wrong mark" if n_false == 1 else f"{n_false} wrong marks"
         crop = legend(
-            crop, [("found", GREEN), ("missed", ORANGE), ("mark in the wrong place", RED)], note
+            crop,
+            [("found", GREEN), ("found, centre off", BLUE), ("missed", ORANGE), ("wrong", RED)],
+            f"In this close-up: {n_found} of {n_true} cattle found, {wrong}",
         )
-        name = "photo_detections.jpg" if tag == "best" else "photo_crowded.jpg"
         save(crop, name)
         out[tag] = {
             "image": k,
             "animals_in_photo": len(t),
             "found_in_photo": int(found.sum()),
             "marks_in_photo": len(b),
-            "close_up": {"animals": n_true, "found": n_found, "wrong_marks": n_false},
+            "close_up": {
+                "animals": n_true,
+                "found": n_found,
+                "found_centre_off": n_off,
+                "wrong_marks": n_false,
+            },
             "file": f"docs/figures/{name}",
         }
+
+
+def wrong_marks_photo(out: dict) -> None:
+    """Crops of every 11th wrong mark away from cattle, in file order (nothing picked by hand)."""
+    d = json.loads((REPO_ROOT / "results" / "phase7" / "test_farm_failures_iou.json").read_text())
+    marks = d["away_marks"][::11]
+    paths = {
+        f"{s.farm}/{s.flight}/{s.path.name}": s.path
+        for s, _ in iter_images(default_root(), with_metadata=False)
+    }
+    side, half = 344, 110
+    tiles = []
+    for m in marks:
+        img = cv2.imread(str(paths[m["image"]]))
+        x0, y0, x1, y1 = (int(v) for v in m["box"])
+        h, w = img.shape[:2]
+        cx = min(max((x0 + x1) // 2, half), w - half)
+        cy = min(max((y0 + y1) // 2, half), h - half)
+        cv2.rectangle(img, (x0, y0), (x1, y1), RED, 2)
+        crop = img[cy - half : cy + half, cx - half : cx + half]
+        crop = cv2.resize(crop, (side, side), interpolation=cv2.INTER_CUBIC)
+        tiles.append(cv2.copyMakeBorder(crop, 3, 3, 3, 3, cv2.BORDER_CONSTANT, value=WHITE))
+    n = len(tiles) // 2
+    save(np.vstack([np.hstack(tiles[:n]), np.hstack(tiles[n : 2 * n])]), "photo_wrong_marks.jpg")
+    out["wrong_marks"] = {
+        "shown": 2 * n,
+        "of": len(d["away_marks"]),
+        "rule": "every 11th in file order",
+        "file": "docs/figures/photo_wrong_marks.jpg",
+    }
+
+
+def derval_photo(out: dict, kappa: float, sim: float, iou_t: float) -> None:
+    """The Derval photo with the most cattle missed by the model trained without Derval."""
+    g6 = json.loads((REPO_ROOT / "results" / "phase2" / "g6_lofo.json").read_text())
+    thr = float(g6["operating_thresholds_lofo"]["Derval"])
+    preds: dict = {}
+    for p in sorted(storage_path("runs", "baselines", "dfine_g6ref_Derval").glob("fold*.jsonl")):
+        preds |= load_preds(p)
+    best = None
+    for s, problem in iter_images(default_root(), with_metadata=False):
+        k = f"{s.farm}/{s.flight}/{s.path.name}"
+        if s.farm != "Derval" or problem is not None or k not in preds:
+            continue
+        t = np.asarray(s.boxes_xyxy, float).reshape(-1, 4)
+        b, sc = preds[k]
+        b = b[sc >= thr]
+        _, c_hit = match(t, b, kappa, sim)
+        found, hit = np.zeros(len(t), bool), np.zeros(len(b), bool)
+        pairs = match_pairs(b, t, iou_t)
+        hit[pairs[:, 0]], found[pairs[:, 1]] = True, True
+        if len(t) and (best is None or int((~found).sum()) > best[0]):
+            best = (int((~found).sum()), k, s.path, t, b, found, hit, c_hit)
+    _, k, path, t, b, found, hit, c_hit = best
+    img = cv2.imread(str(path))
+    cw, ch = 1000, 562
+    tc = box_centres(t)
+    left, top, _, _ = densest_window(img, tc, cw, ch)
+    mid = tc[in_crop(tc, left, top, cw, ch)].mean(0)
+    left = int(np.clip(mid[0] - cw / 2, 0, img.shape[1] - cw))
+    top = int(np.clip(mid[1] - ch / 2, 0, img.shape[0] - ch))
+    plain = img[top : top + ch, left : left + cw].copy()
+    draw(img, t, b, found, hit, c_hit)
+    tin = in_crop(tc, left, top, cw, ch)
+    n_true, n_found = int(tin.sum()), int(found[tin].sum())
+    pair = np.hstack(
+        [plain, np.full((ch, 10, 3), 255, np.uint8), img[top : top + ch, left : left + cw]]
+    )
+    pair = legend(
+        pair,
+        [("found", GREEN), ("found, centre off", BLUE), ("missed", ORANGE), ("wrong", RED)],
+        f"{n_found} of {n_true} cattle found",
+    )
+    save(pair, "photo_derval.jpg")
+    out["derval"] = {
+        "image": k,
+        "animals_in_photo": len(t),
+        "found_in_photo": int(found.sum()),
+        "close_up": {"animals": n_true, "found": n_found},
+        "file": "docs/figures/photo_derval.jpg",
+    }
 
 
 def overlap_photo(out: dict) -> None:
@@ -244,8 +368,10 @@ def overlap_photo(out: dict) -> None:
         for p in pts:
             cv2.circle(canvas, tuple(int(v) for v in p), 5, GREEN, 2, cv2.LINE_AA)
     total = len(boxes_a) + len(boxes_b)
-    note = f"Adding up both photos gives {total}. Joining the {n_shared} cows seen twice leaves {total - n_shared}."
-    canvas = legend(canvas, [("cow", GREEN), ("same cow", (60, 200, 250))], note)
+    note = f"Hand-checked answer, not system output: {total} sightings, {total - n_shared} cows."
+    canvas = legend(
+        canvas, [("labelled cow", GREEN), ("same cow, linked by hand", (60, 200, 250))], note
+    )
     save(canvas, "photo_overlap.jpg")
     out["overlap"] = {
         "flight": key,
@@ -264,7 +390,10 @@ def main() -> int:
         "note": "Real ICAERUS photos (CC BY 4.0) with the stored marks of the single test run "
         "drawn on; public data, not field results.",
     }
-    test_farm_photos(out, kappa, sim)
+    iou_t = float(ev.require("iou_match_threshold"))
+    test_farm_photos(out, kappa, sim, iou_t)
+    wrong_marks_photo(out)
+    derval_photo(out, kappa, sim, iou_t)
     overlap_photo(out)
     (REPO_ROOT / "results" / "readme_photos.json").write_text(
         json.dumps(out, indent=1) + "\n", encoding="utf-8"

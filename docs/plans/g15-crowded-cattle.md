@@ -1,5 +1,12 @@
 # G15: looking at each photo larger or mirrored to find crowded cattle (plan, written before the runs)
 
+> Note added 2026-11-30 (D-60): the 54% and 82% below use the centre rule, which counts a box slightly
+> off centre as a miss. Under IoU 0.5 the same predictions give 79% and 89%, and most of the remaining
+> misses are off grass, so the statement that crowding is the largest single cause of missed cattle no
+> longer holds. The plan is left as it was written. Recall of crowded cattle was recomputed under IoU
+> for every candidate (`results/phase2/g15_crowding_iou.json`): none beats the normal pass, so the
+> outcome (D-58) is unchanged.
+
 ## Why
 On the held-back farm the final detector found 54% of cattle standing within one body length of another animal,
 against 82% of cattle standing apart (`results/phase7/test_farm_failures.json`). Crowding is the largest single cause of

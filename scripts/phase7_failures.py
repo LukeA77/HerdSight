@@ -13,6 +13,9 @@ is matched with the project's centre matching and its share found is broken down
 Also the share of false marks lying within one body length of a labelled animal (split or doubled
 animals) rather than on empty ground. Writes results/phase7/test_farm_failures.json. Explains the
 result; changes nothing. Public data, not a field result.
+
+Under the centre rule many of the misses and nearby wrong marks are boxes that fit the animal but
+sit slightly off centre; scripts/phase7_failures_iou.py separates those out (D-60).
 """
 
 from __future__ import annotations

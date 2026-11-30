@@ -1,0 +1,11 @@
+{
+ "note": "Cattle in the two photos of clip 2 together, checked by eye on the labelled photos (owner, 2026-11-30). Every labelled cow of photo 2 is also in photo 1; the dark cow labelled 13 in photo 1 and 36 in photo 2 is one animal that walked between the photos.",
+ "flight": "Mauron/DJI_202306071745_035",
+ "photos": [
+  "DJI_20230607180601_0001_V.JPG",
+  "DJI_20230607180606_0002_V.JPG"
+ ],
+ "labelled_in_photo_1": 47,
+ "labelled_in_photo_2": 38,
+ "different_animals": 47
+}

@@ -15,7 +15,13 @@
   "photo_1_without_line": 15,
   "new_in_photo_2": 5,
   "count": 50,
-  "hand_count": 45
+  "checked_count": 47,
+  "count_under_the_hand_link_rule": 49,
+  "new_that_are_repeats": 4,
+  "new_missed_in_photo_1": 1,
+  "flight_count": 86,
+  "flight_hand_count": 86,
+  "selection": "smallest flight count error among hand-checked flights of 40 or more cattle"
  },
  "gps_loss": {
   "flight": "camera_return_test6_seed8_wind5",

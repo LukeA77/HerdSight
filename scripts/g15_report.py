@@ -1,6 +1,7 @@
 """G15: recall of crowded and of apart cattle, and time per photo, for each candidate.
 
 Usage: python scripts/g15_report.py --out results/phase2/g15_crowding.json
+       python scripts/g15_report.py --match iou --out results/phase2/g15_crowding_iou.json
 
 A labelled animal is crowded when another labelled animal's centre is within its own body length
 (box long side), the rule used for the Phase 7 misses (scripts/phase7_failures.py). Each detector's
@@ -26,6 +27,7 @@ from herdsight.utils.config import REPO_ROOT, load_config
 from herdsight.utils.paths import storage_path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from phase7_failures_iou import match_pairs  # noqa: E402
 from score_baseline import cross_fit, load_preds  # noqa: E402
 
 FARMS = ("Derval", "Jalogny", "Mauron")
@@ -45,9 +47,13 @@ def crowded_mask(boxes: np.ndarray) -> np.ndarray:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument(
+        "--match", choices=("centre", "iou"), default="centre", help="matching rule (iou: D-60)"
+    )
     args = ap.parse_args(argv)
     ev = load_config("evaluation")
     kappa, sim = float(ev.require("centre_kappa")), float(ev.require("centre_match_similarity"))
+    iou_t = float(ev.require("iou_match_threshold"))
     start, stop, step = ev.require("operating_threshold_grid")
     grid = np.round(np.arange(start, stop + 1e-9, step), 4)
     sp = json.loads((REPO_ROOT / "results" / "splits.json").read_text())["icaerus_v2"]
@@ -69,15 +75,18 @@ def main(argv: list[str] | None = None) -> int:
         hit = {"crowded": [0, 0], "apart": [0, 0]}
         for k in keys:
             keep = preds[k][1] >= fits[groups[k]]["threshold"]
-            m = match_hungarian(
-                box_centres(preds[k][0][keep]),
-                box_centres(truth[k]),
-                np.maximum(short_side(truth[k]), 1.0),
-                kappa,
-                sim,
-            )
             found = np.zeros(len(truth[k]), bool)
-            found[m.pairs[:, 1]] = True
+            if args.match == "iou":
+                found[match_pairs(preds[k][0][keep], truth[k], iou_t)[:, 1]] = True
+            else:
+                m = match_hungarian(
+                    box_centres(preds[k][0][keep]),
+                    box_centres(truth[k]),
+                    np.maximum(short_side(truth[k]), 1.0),
+                    kappa,
+                    sim,
+                )
+                found[m.pairs[:, 1]] = True
             for name, mask in (("crowded", crowd[k]), ("apart", ~crowd[k])):
                 hit[name][0] += int(found[mask].sum())
                 hit[name][1] += int(mask.sum())
@@ -96,7 +105,12 @@ def main(argv: list[str] | None = None) -> int:
         ]
         return round(statistics.median(s), 2) if s else None
 
-    out = {"note": __doc__.split("\n\n")[1].replace("\n", " "), "cv": {}, "lofo": {}}
+    out = {
+        "note": __doc__.split("\n\n")[1].replace("\n", " "),
+        "match": args.match,
+        "cv": {},
+        "lofo": {},
+    }
     for tag in TAGS:
         name = f"dfine_ref{tag}"
         preds = {}

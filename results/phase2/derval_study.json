@@ -1,0 +1,112 @@
+{
+ "note": "Development farms, public data, not a field result.",
+ "by_look": {
+  "Derval": {
+   "all": {
+    "animals": 212,
+    "found": 0.3726
+   },
+   "dark coat": {
+    "animals": 129,
+    "found": 0.2868
+   },
+   "in shade": {
+    "animals": 93,
+    "found": 0.129
+   },
+   "touching": {
+    "animals": 136,
+    "found": 0.2647
+   },
+   "dark coat: no": {
+    "animals": 83,
+    "found": 0.506
+   },
+   "in shade: no": {
+    "animals": 119,
+    "found": 0.563
+   },
+   "touching: no": {
+    "animals": 76,
+    "found": 0.5658
+   },
+   "none of the three": {
+    "animals": 52,
+    "found": 0.6731
+   },
+   "one of the three": {
+    "animals": 40,
+    "found": 0.35
+   },
+   "two or three": {
+    "animals": 120,
+    "found": 0.25
+   }
+  },
+  "Jalogny and Mauron": {
+   "all": {
+    "animals": 3180,
+    "found": 0.7142
+   },
+   "dark coat": {
+    "animals": 372,
+    "found": 0.4812
+   },
+   "in shade": {
+    "animals": 379,
+    "found": 0.686
+   },
+   "touching": {
+    "animals": 600,
+    "found": 0.6767
+   },
+   "dark coat: no": {
+    "animals": 2808,
+    "found": 0.745
+   },
+   "in shade: no": {
+    "animals": 2801,
+    "found": 0.718
+   },
+   "touching: no": {
+    "animals": 2580,
+    "found": 0.7229
+   },
+   "none of the three": {
+    "animals": 2210,
+    "found": 0.7407
+   },
+   "one of the three": {
+    "animals": 656,
+    "found": 0.6875
+   },
+   "two or three": {
+    "animals": 314,
+    "found": 0.5828
+   }
+  }
+ },
+ "tests": {
+  "as taken": {
+   "photos": 41,
+   "animals": 212,
+   "found": 0.3726,
+   "marks_correct": 0.798,
+   "change_in_found": 0.0
+  },
+  "shadows brightened": {
+   "photos": 41,
+   "animals": 212,
+   "found": 0.3208,
+   "marks_correct": 0.8831,
+   "change_in_found": -0.0518
+  },
+  "enlarged 1.5 times": {
+   "photos": 41,
+   "animals": 212,
+   "found": 0.3726,
+   "marks_correct": 0.5809,
+   "change_in_found": 0.0
+  }
+ }
+}

@@ -1,12 +1,132 @@
 {
  "note": "Public-data and simulation results; none is a field result.",
- "detector_recall_known_farms": 0.728,
+ "dev_found_known_farms": 0.767,
+ "dev_found_same_farms_left_out": 0.576,
+ "dev_found_derval_cv": 0.146,
+ "dev_found_derval_lofo": 0.207,
+ "dev_found_derval_lofo_iou": 0.373,
+ "detector_recall_known_farms": 0.729,
  "detector_recall_unseen_farms": 0.553,
+ "dev_empty_marks_per_photo": 0.259,
+ "dev_empty_marks_per_photo_unseen": 0.463,
+ "dev_empty_flight_max_unseen": 88,
+ "dev_empty_flights_with_none_unseen": 8,
+ "dev_empty_photos": 1019,
+ "dev_photos_empty": 1019,
+ "dev_photos": 1323,
+ "dev_photos_empty_share": 0.77,
+ "dev_count_mae_all": 0.57,
+ "dev_count_mae_with_cattle": 1.62,
  "flight_count_error_current": 0.267,
  "flight_count_error_perfect_detector": 0.145,
  "flight_count_error_add_up": 2.479,
  "flight_count_error_final_method": 0.251,
+ "flight_count_error_final_method_ci95": [
+  0.147,
+  0.366
+ ],
  "flight_count_error_final_method_perfect": 0.125,
+ "flight_count_final_minus_alignment_ci95": [
+  -0.0734,
+  0.046
+ ],
+ "flight_count_error_simulated_test": 0.276,
+ "flight_count_simulated_test_flights": 200,
+ "blind_count_flights": 5,
+ "blind_count_mean_difference": 0.283,
+ "blind_count_lower": 4,
+ "model_ap_d_fine_s": 0.545,
+ "model_ap_d_fine_m": 0.554,
+ "model_ap_d_fine_s_heavier_augmentation": 0.545,
+ "model_ap_rtmdet_r": 0.218,
+ "speed_s_file_mb": 41.6,
+ "speed_s_parameters_millions": 10.2,
+ "speed_s_ms_per_tile": 255.4,
+ "speed_n_file_mb": 15.4,
+ "speed_n_parameters_millions": 3.7,
+ "speed_n_ms_per_tile": 119.4,
+ "speed_photo_seconds": {
+  "4000x3000": 17.2,
+  "5280x3956": 28.7
+ },
+ "speed_photo_tiles": {
+  "4000x3000": 63,
+  "5280x3956": 108
+ },
+ "int8": {
+  "fp32": {
+   "file_mb": 41.6,
+   "ms_per_tile_8_threads": 253.3,
+   "recall": 0.8245,
+   "precision_on_tiles_with_animals": 0.9838
+  },
+  "int8_conv": {
+   "file_mb": 26.9,
+   "ms_per_tile_8_threads": 294.9,
+   "recall": 0.8183,
+   "precision_on_tiles_with_animals": 0.9575
+  },
+  "int8_conv_matmul": {
+   "file_mb": 24.2,
+   "ms_per_tile_8_threads": 286.3,
+   "recall": 0.822,
+   "precision_on_tiles_with_animals": 0.9591
+  },
+  "int8_dynamic": {
+   "file_mb": 26.3,
+   "ms_per_tile_8_threads": 235.4,
+   "recall": 0.5259,
+   "precision_on_tiles_with_animals": 0.9839
+  }
+ },
+ "int8_precision_drop": 0.025,
+ "detector_threshold": 0.8,
+ "int8_size_saving": 0.42,
+ "derval_study": {
+  "tests": {
+   "as_taken": 0.3726,
+   "shadows_brightened": 0.3208,
+   "enlarged_1.5_times": 0.3726
+  },
+  "changes": {
+   "as_taken": 0.0,
+   "shadows_brightened": -0.0518,
+   "enlarged_1.5_times": 0.0
+  },
+  "derval": {
+   "all": 0.3726,
+   "dark coat": 0.2868,
+   "in shade": 0.129,
+   "touching": 0.2647,
+   "dark coat: no": 0.506,
+   "in shade: no": 0.563,
+   "touching: no": 0.5658,
+   "none of the three": 0.6731,
+   "one of the three": 0.35,
+   "two or three": 0.25
+  },
+  "others": {
+   "all": 0.7142,
+   "dark coat": 0.4812,
+   "in shade": 0.686,
+   "touching": 0.6767,
+   "dark coat: no": 0.745,
+   "in shade: no": 0.718,
+   "touching: no": 0.7229,
+   "none of the three": 0.7407,
+   "one of the three": 0.6875,
+   "two or three": 0.5828
+  },
+  "share_two_or_three": 0.566,
+  "share_two_or_three_others": 0.099
+ },
+ "annotation": {
+  "link_questions": 1092,
+  "link_flights": 20,
+  "relabelled_cows": 94,
+  "outline_checks": 100,
+  "outline_checks_good": 99
+ },
  "onboarding_jalogny_0_photos_found": 0.682,
  "onboarding_jalogny_0_photos_correct": 0.706,
  "onboarding_jalogny_50_photos_found": 0.697,
@@ -25,7 +145,61 @@
  "test_animals": 1355,
  "test_found": 0.69,
  "test_correct": 0.744,
+ "test_centre_ap_ci95": [
+  0.283,
+  0.625
+ ],
+ "test_count_mae_per_photo_ci95": [
+  1.378,
+  6.4
+ ],
+ "test_range_90_coverage_ci95": [
+  0.0,
+  0.863
+ ],
+ "test_herds_found_ci95": [
+  0.0,
+  1.0
+ ],
+ "test_herds_grouped_ci95": [
+  0.0,
+  0.847
+ ],
+ "test_range_90_coverage_20plus": 0.833,
  "test_centre_ap": 0.601,
+ "test_found_ci95": [
+  0.271,
+  0.743
+ ],
+ "test_correct_ci95": [
+  0.5,
+  0.777
+ ],
+ "test_found_n": 935,
+ "test_marks_n": 1257,
+ "test_iou_found": 0.842,
+ "test_iou_found_ci95": [
+  0.4,
+  0.909
+ ],
+ "test_iou_correct": 0.908,
+ "test_iou_correct_ci95": [
+  0.736,
+  0.97
+ ],
+ "test_iou_found_n": 1141,
+ "test_iou_more_found_n": 206,
+ "test_f1_centre": 0.72,
+ "test_f1_iou": 0.87,
+ "test_ap50": 0.923,
+ "test_ap50_ci95": [
+  0.656,
+  0.98
+ ],
+ "centre_rule_cut": 0.09,
+ "relabel_offset_median": 0.05,
+ "relabel_offset_p90": 0.108,
+ "relabel_cows": 94,
  "test_count_mae_per_photo": 2.23,
  "test_mean_animals_per_photo": 21.9,
  "test_count_mean_signed_error": -1.58,
@@ -40,9 +214,25 @@
  "cv_onboard_herds_grouped": 0.826,
  "test_found_crowded": 0.542,
  "test_found_apart": 0.818,
- "test_false_marks_next_to_animal": 0.758,
+ "post_iou_found_grass": 0.93,
+ "post_iou_found_off_grass": 0.507,
+ "post_iou_found_crowded": 0.787,
+ "post_iou_found_apart": 0.89,
+ "post_iou_wrong_marks": 116,
+ "post_iou_wrong_marks_away": 78,
+ "post_centre_near_marks": 244,
+ "post_centre_near_marks_iou_match": 206,
+ "post_cv_jalogny_off_grass_found": 0.93,
  "s4_test_final_false_alarms_per_100": 1.62,
  "s4_test_final_caught_5plus": 0.461,
+ "s4_test_final_false_alarms_per_100_ci95": [
+  1.56,
+  1.674
+ ],
+ "s4_test_final_caught_5plus_ci95": [
+  0.4,
+  0.525
+ ],
  "s4_test_s3_target_false_alarms_per_100": 1.17,
  "s4_test_s3_target_caught_5plus": 0.641,
  "s4_test_final_history95_false_alarms_per_100": 2.35,
@@ -72,26 +262,57 @@
   "best": {
    "image": "Other_farms/DJI_202403221522_070/DJI_20240322152517_0007_V.JPG",
    "animals_in_photo": 57,
-   "found_in_photo": 48,
+   "found_in_photo": 52,
    "marks_in_photo": 55,
    "close_up": {
     "animals": 31,
-    "found": 29,
-    "wrong_marks": 2
+    "found": 30,
+    "found_centre_off": 1,
+    "wrong_marks": 1
    },
    "file": "docs/figures/photo_detections.jpg"
   },
   "worst": {
    "image": "Other_farms/DJI_202403221522_071/DJI_20240322153507_0066_V.JPG",
    "animals_in_photo": 90,
-   "found_in_photo": 55,
+   "found_in_photo": 81,
    "marks_in_photo": 84,
    "close_up": {
     "animals": 72,
-    "found": 42,
-    "wrong_marks": 24
+    "found": 63,
+    "found_centre_off": 21,
+    "wrong_marks": 3
    },
    "file": "docs/figures/photo_crowded.jpg"
+  },
+  "farmyard": {
+   "image": "Other_farms/DJI_202310241131_062/DJI_20231024114937_0003_V.JPG",
+   "animals_in_photo": 14,
+   "found_in_photo": 2,
+   "marks_in_photo": 4,
+   "close_up": {
+    "animals": 13,
+    "found": 1,
+    "found_centre_off": 0,
+    "wrong_marks": 0
+   },
+   "file": "docs/figures/photo_farmyard.jpg"
+  },
+  "wrong_marks": {
+   "shown": 8,
+   "of": 78,
+   "rule": "every 11th in file order",
+   "file": "docs/figures/photo_wrong_marks.jpg"
+  },
+  "derval": {
+   "image": "Derval/DJI_202308091442_012/DJI_20230809145621_0023_V.JPG",
+   "animals_in_photo": 13,
+   "found_in_photo": 1,
+   "close_up": {
+    "animals": 13,
+    "found": 1
+   },
+   "file": "docs/figures/photo_derval.jpg"
   },
   "overlap": {
    "flight": "Mauron/DJI_202306051839_025",
@@ -106,5 +327,9 @@
   }
  },
  "scorecard_met": 1,
- "scorecard_total": 7
+ "scorecard_total": 7,
+ "checks_met": 2,
+ "checks_total": 15,
+ "checks_missed": 11,
+ "checks_untested": 2
 }

@@ -10,10 +10,11 @@ demo_2_count.gif   Step 2, on two real photos: the first two photos of one hand-
                    where the photos were taken and the ground they share, then the two photos side
                    by side with the final detector's marks, a line joining each cow to the same cow
                    in the other photo (the counting method's own grouping: greedy joining, fixed
-                   gate), the cows with no partner, and the count next to the hand count of the same
-                   two photos. The pictures are turned a quarter turn so the drone moves left to
+                   gate), the cows with no partner, and the count next to the checked count of the
+                   same two photos (results/data/clip2_count.json). The pictures are turned a quarter turn so the drone moves left to
                    right, as in step 1. Rule for the flight: among hand-checked flights with at least
-                   40 cattle, the one whose flight count is closest to its hand count.
+                   40 cattle, the one whose flight count is closest to its hand count. This is a best
+                   case and the README says so.
 
 Every caption sits in a strip under the picture, never on it, and stays up long enough to read
 while watching. Each demo says whether it is simulation or public data; neither is a field result.
@@ -28,6 +29,7 @@ import csv
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import cv2
@@ -42,6 +44,10 @@ from herdsight.evaluate.centre_match import box_centres
 from herdsight.utils.config import REPO_ROOT
 from herdsight.utils.paths import storage_path
 
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+from phase7_failures_iou import match_pairs  # noqa: E402
+
+IOU_T = 0.5  # a mark and a label are the same cow (configs/evaluation.yaml: iou_match_threshold)
 W, PIC_H, STRIP = 800, 450, 100  # picture area, and the caption strip under it
 GREEN, YELLOW, RED = (40, 225, 90), (255, 205, 40), (230, 60, 50)
 BLUE, PINK, NEW = (70, 165, 255), (255, 110, 190), (255, 255, 255)
@@ -270,16 +276,9 @@ def demo_survey(out: Path) -> dict:
         d.text((W - 156, 34), str(n), font=font(30, True), fill=(255, 255, 255))
         return img
 
-    frames = [
-        card(
-            [
-                (cap("1-02", "Step 1"), 24, True, MUTED),
-                (cap("1-01", "The drone surveys a camp"), 38, True, INK),
-                (cap("1-03", "A simulated drone and farm"), 20, False, MUTED),
-            ]
-        )
-    ]
-    durs = [secs("1-01", 2000)]
+    # no title card: the README heading above the clip names it, so it opens on the farm
+    frames: list[Image.Image] = []
+    durs: list[int] = []
     # start just before the drone moves off, so the clip does not open on a parked drone
     start = pose[0][2]
     moved = next(p[1] for p in pose if np.hypot(p[2][0] - start[0], p[2][1] - start[1]) > 3)
@@ -367,14 +366,37 @@ def pair_data() -> dict:
         assert len(in0) <= 1 and len(in1) <= 1, "a group holds two cows of one photo"
         if in0 and in1:
             lines.append((in0[0], in1[0]))
+    labels = [np.asarray(links["boxes"][i], float).reshape(-1, 4) for i in range(2)]
+    owner = {tuple(m): c for c, grp in enumerate(hand) for m in grp}
+    # marks of each photo -> hand-checked animal, through the label each mark fits
+    animal = [
+        {int(a): owner.get((i, int(b))) for a, b in match_pairs(boxes[i], labels[i], IOU_T)}
+        for i in range(2)
+    ]
+    linked_1 = {b for _, b in lines}
+    new = [k for k in range(len(boxes[1])) if k not in linked_1]
+    in_photo_1 = {owner.get((0, b)) for b in range(len(labels[0]))}
+    found_in_photo_1 = set(animal[0].values())
+    repeats = sum(animal[1].get(k) in found_in_photo_1 for k in new)
+    missed = sum(
+        animal[1].get(k) in in_photo_1 and animal[1].get(k) not in found_in_photo_1 for k in new
+    )
+    checked = json.loads((REPO_ROOT / "results/data/clip2_count.json").read_text())
+    assert checked["flight"] == key and checked["labelled_in_photo_1"] == len(labels[0])
+    per_photo = [Counter(im for im, _ in grp if im in (0, 1)) for grp in hand]
     return {
         "key": key,
+        "flight_count": fl[key]["greedy_fixed"],
+        "flight_hand": fl[key]["truth"],
+        "new_repeats": repeats,
+        "new_missed_in_photo_1": missed,
+        "hand": checked["different_animals"],
+        "hand_links_rule": sum(max(c.values()) for c in per_photo if c),
         "imgs": [cv2.imread(str(paths[n])) for n in det["images"][:2]],
         "boxes": boxes,
         "H": hmat,
         "lines": lines,
         "count": len(groups),
-        "hand": sum(1 for grp in hand if any(im in (0, 1) for im, _ in grp)),
     }
 
 
@@ -575,23 +597,9 @@ def demo_count(out: Path) -> dict:
             d.ellipse([cx - 17, cy - 17, cx + 17, cy + 17], outline=(0, 0, 0), width=6)
             d.ellipse([cx - 17, cy - 17, cx + 17, cy + 17], outline=col, width=3)
 
-    frames: list[Image.Image] = [
-        card(
-            [
-                (cap("2-02", "Step 2"), 24, True, MUTED),
-                (cap("2-01", "Counting the cows in the photos"), 36, True, INK),
-                (
-                    cap(
-                        "2-03", "Two real photos from one survey flight, taken a few seconds apart"
-                    ),
-                    19,
-                    False,
-                    MUTED,
-                ),
-            ]
-        )
-    ]
-    durs = [secs("2-01", 3000)]
+    # no title card: the README heading above the clip names it, so it opens on the photos
+    frames: list[Image.Image] = []
+    durs: list[int] = []
     frames.append(
         frame(
             overview(False, False), cap("2-04", "The blue frame is the first photo the drone took.")
@@ -729,7 +737,13 @@ def demo_count(out: Path) -> dict:
     frames.append(
         frame(
             right,
-            cap("2-15", "The {new} circled cows in photo 2 stay green too.", new=n_new),
+            cap(
+                "2-15",
+                "The {new} circled cows in photo 2 stay green too.",
+                new=n_new,
+                repeats=pd["new_repeats"],
+                missed=pd["new_missed_in_photo_1"],
+            ),
             counter=n0,
         )
     )
@@ -748,16 +762,9 @@ def demo_count(out: Path) -> dict:
         )
     )
     durs.append(secs("2-16", 4500))
-    diff = pd["count"] - pd["hand"]
-    tail = (
-        cap("2-19", "It counted {difference} too many.", difference=diff)
-        if diff > 0
-        else (
-            cap("2-19b", "It counted {difference} too few.", difference=-diff)
-            if diff < 0
-            else cap("2-19c", "It got exactly the same number.")
-        )
-    )
+    hand_ = pd["hand"]
+    assert pd["count"] > hand_ and pd["new_repeats"] + pd["new_missed_in_photo_1"] == n_new
+    tail = cap("2-19", "So it counted {difference} too many.", difference=pd["count"] - hand_)
     head = [
         (
             cap("2-17", "HerdSight counted {count} different cows", count=pd["count"]),
@@ -765,7 +772,7 @@ def demo_count(out: Path) -> dict:
             True,
             (40, 120, 70),
         ),
-        (cap("2-18", "Counted by hand: {hand}", hand=pd["hand"]), 24, False, INK),
+        (cap("2-18", "Checked by eye: {hand}", hand=hand_), 24, False, INK),
     ]
     frames += [card(head), card([*head, (tail, 18, False, MUTED)])]
     durs += [secs("2-17", 3000), secs("2-19", 5000)]
@@ -778,7 +785,13 @@ def demo_count(out: Path) -> dict:
         "photo_1_without_line": len(alone0),
         "new_in_photo_2": n_new,
         "count": pd["count"],
-        "hand_count": pd["hand"],
+        "checked_count": pd["hand"],
+        "count_under_the_hand_link_rule": pd["hand_links_rule"],
+        "new_that_are_repeats": pd["new_repeats"],
+        "new_missed_in_photo_1": pd["new_missed_in_photo_1"],
+        "flight_count": pd["flight_count"],
+        "flight_hand_count": pd["flight_hand"],
+        "selection": "smallest flight count error among hand-checked flights of 40 or more cattle",
     }
 
 
