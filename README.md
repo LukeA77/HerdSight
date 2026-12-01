@@ -159,4 +159,4 @@ The C++ port builds on Linux with `scripts/build_core.sh`. Datasets and weights 
 
 The photos are from ICAERUS grazing cows v2, Institut de l'Elevage, [10.5281/zenodo.11048412](https://doi.org/10.5281/zenodo.11048412) (CC BY 4.0), with marks drawn on. Simulated ground is IGN BD ORTHO (Etalab 2.0). The detector is D-FINE (Apache-2.0). Other models are listed in [docs/licences.md](docs/licences.md).
 
-Copyright (c) 2026 Luke Andrew. All rights reserved. See `LICENSE`.
+Copyright (c) 2026 Luke Andrew. All rights reserved. You're welcome to download and run it unmodified to evaluate it, non-commercially. See [LICENSE](LICENSE).

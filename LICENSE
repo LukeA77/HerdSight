@@ -1,6 +1,19 @@
 Copyright (c) 2026 Luke Andrew. All rights reserved.
 
-This repository is made publicly visible for viewing only. No permission is
-granted to use, copy, modify, merge, publish, distribute, sublicense or sell
-any part of it, in whole or in part, without prior written permission from
-the copyright holder.
+This repository is publicly visible so that it can be read and evaluated.
+You may download it and run it, unmodified, on your own computer for the sole
+purpose of personal, non-commercial evaluation, including assessing the
+author's work for recruitment.
+
+No other permission is granted. In particular, you may not modify, merge,
+publish, redistribute, sublicense or sell any part of it, or use it in or for
+a product or service, without prior written permission from the copyright
+holder.
+
+Third-party material keeps its own terms: see docs/licences.md and
+docs/data.md. Trained model weights, where offered for download, are covered
+by the notice published with them.
+
+The software and weights are provided "as is", without warranty of any kind.
+The copyright holder is not liable for any claim or damage arising from their
+use.
